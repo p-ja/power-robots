@@ -1,10 +1,12 @@
 import { board1 } from './boards/board1';
 import { Controls } from './input/controls';
+import { createArms, createRobotBody } from './render/arms';
 import { buildBoard } from './render/board';
 import { CameraRig } from './render/cameras';
 import { buildDetails } from './render/details';
 import { createScene } from './render/scene';
 import { FixedStepLoop } from './sim/loop';
+import { ROBOT } from './sim/robot';
 import { createWorld, stepWorld } from './sim/world';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -14,6 +16,13 @@ scene.add(buildBoard(board1), buildDetails(board1));
 const rig = new CameraRig(board1.bounds, window.innerWidth / window.innerHeight);
 const controls = new Controls(canvas);
 controls.onToggleView = () => rig.toggleTopView();
+
+// Arms ride on the first-person camera, so the camera must be part of the scene.
+const arms = createArms();
+rig.fpp.add(arms.group);
+scene.add(rig.fpp);
+const body = createRobotBody();
+scene.add(body.group);
 const sceneFog = scene.fog;
 
 let world = createWorld(board1);
@@ -34,6 +43,16 @@ renderer.setAnimationLoop((now: number) => {
     world = stepWorld(world, controls.takeCommand(), dt);
   });
   rig.updateFpp(prevRobot, world.robot, alpha, controls.pendingLook());
+  const r = world.robot;
+  const speed01 = Math.min(1, Math.hypot(r.velocity.x, r.velocity.z) / ROBOT.walkSpeed);
+  arms.update(r, speed01);
+  arms.group.visible = !rig.isTopView;
+  body.update(
+    prevRobot.position.x + (r.position.x - prevRobot.position.x) * alpha,
+    prevRobot.position.z + (r.position.z - prevRobot.position.z) * alpha,
+    r.yaw,
+    rig.isTopView,
+  );
 
   // The top view looks from far above; fog would wash it out.
   scene.fog = rig.isTopView ? null : sceneFog;

@@ -1,0 +1,95 @@
+import * as THREE from 'three';
+import { ROBOT, type RobotState } from '../sim/robot';
+
+const METAL = '#7d93b5';
+const ACCENT = '#ffc83d';
+const DARK = '#4d5f80';
+
+function part(w: number, h: number, d: number, color: string): THREE.Mesh {
+  // Own materials: arms must not share state with board materials.
+  return new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.3 }),
+  );
+}
+
+function arm(side: 1 | -1): THREE.Group {
+  const g = new THREE.Group();
+  const forearm = part(1.0, 1.0, 3.4, METAL);
+  forearm.position.z = -1.7;
+  const band = part(1.1, 1.1, 0.45, ACCENT);
+  band.position.z = -2.6;
+  const hand = part(1.4, 1.1, 1.2, DARK);
+  hand.position.z = -3.9;
+  const thumb = part(0.4, 0.5, 0.7, DARK);
+  thumb.position.set(-side * 0.75, 0.2, -3.7);
+  g.add(forearm, band, hand, thumb);
+  return g;
+}
+
+/** Chunky robot forearms fixed to the first-person camera, swinging with the stride. */
+export function createArms(): { group: THREE.Group; update(robot: RobotState, speed01: number): void } {
+  const group = new THREE.Group();
+  const left = arm(-1);
+  const right = arm(1);
+  const base = { x: 3.1, y: -2.5, z: -0.4 };
+  left.position.set(-base.x, base.y, base.z);
+  right.position.set(base.x, base.y, base.z);
+  // Angle the forearms slightly inwards and up so the hands enter the frame from the corners.
+  left.rotation.set(0.12, -0.07, 0);
+  right.rotation.set(0.12, 0.07, 0);
+  group.add(left, right);
+  group.scale.setScalar(0.8);
+
+  return {
+    group,
+    update(robot, speed01) {
+      const s = Math.sin(robot.stridePhase * Math.PI * 2);
+      const amp = 0.18 * speed01;
+      left.position.z = base.z + s * 0.6 * speed01;
+      right.position.z = base.z - s * 0.6 * speed01;
+      left.rotation.x = 0.12 + s * amp;
+      right.rotation.x = 0.12 - s * amp;
+    },
+  };
+}
+
+/**
+ * Simple robot body. Seen in the top view; in first person it is not drawn
+ * but still casts its shadow, which helps the player feel the robot's size.
+ */
+export function createRobotBody(): {
+  group: THREE.Group;
+  update(x: number, z: number, yaw: number, topView: boolean): void;
+} {
+  const group = new THREE.Group();
+  const materials: THREE.MeshStandardMaterial[] = [];
+  const add = (w: number, h: number, d: number, color: string, x: number, y: number, z: number) => {
+    const m = part(w, h, d, color);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    materials.push(m.material as THREE.MeshStandardMaterial);
+    group.add(m);
+  };
+  const H = ROBOT.height;
+  add(1.6, 5, 2, DARK, -1.4, 2.5, 0); // legs
+  add(1.6, 5, 2, DARK, 1.4, 2.5, 0);
+  add(5, 4.5, 3, METAL, 0, 7.2, 0); // torso
+  add(2.6, 1.8, 2.4, ACCENT, 0, H - 1.6, 0); // head
+  add(1, 1.2, 0.4, ACCENT, 0, H - 0.2, 0); // antenna base (the line on the drawing)
+  add(1.2, 4, 1.2, METAL, -3.2, 7, 0); // arms
+  add(1.2, 4, 1.2, METAL, 3.2, 7, 0);
+  add(3, 0.6, 0.4, '#5fe0ff', 0, H - 1.4, -1.25); // visor, facing −z (forward at yaw 0)
+
+  return {
+    group,
+    update(x, z, yaw, topView) {
+      group.position.set(x, 0, z);
+      group.rotation.y = yaw;
+      for (const m of materials) {
+        m.colorWrite = topView;
+        m.depthWrite = topView;
+      }
+    },
+  };
+}
