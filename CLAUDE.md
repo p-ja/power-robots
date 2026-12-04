@@ -34,7 +34,18 @@ Kod ma przetrwać kolejne fazy (walka, PvP, nowe plansze). Dlatego:
 4. **Sterowanie to komendy** przekazywane do symulacji (`src/input/` → `src/sim/`),
    nie bezpośrednie zmiany pozycji kamery.
 
-Planowany układ: `src/boards/`, `src/sim/`, `src/render/`, `src/input/`, `src/main.ts`.
+Układ:
+
+- `src/boards/` — `types.ts` (typy danych planszy), `board1.ts` (plansza z rysunku; przeliczenie
+  z pikseli `plansza.jpg`: `x = (px − 565) · 0.4`, `z = (py − 365) · 0.4`, góra rysunku = `−z`).
+- `src/sim/` — `loop.ts` (stały krok), `math.ts`, `collision.ts`, `robot.ts` (`Command`, `ROBOT`,
+  `stepRobot`), `world.ts`, `helicopter.ts`. Testy `*.test.ts` obok kodu.
+- `src/input/` — `keys.ts` (testowalne, bez DOM), `controls.ts` (DOM, pointer lock).
+- `src/render/` — `scene.ts`, `board.ts`, `details.ts`, `cameras.ts` (FPP + widok z góry),
+  `arms.ts` (ramiona w kadrze, bryła robota), `helicopter.ts`.
+- `src/main.ts` — pętla gry: input → sim (60 Hz) → render.
+
+Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `rotation.y` w Three.js).
 
 ## Skala i styl
 
@@ -49,6 +60,9 @@ Planowany układ: `src/boards/`, `src/sim/`, `src/render/`, `src/input/`, `src/m
   zrób zrzut ekranu. Klawisz `V` przełącza widok z góry — porównaj układ z `docs/plansza.jpg`.
   Sprawdź też widok FPP ze startu przy rondzie.
 - Nie zgłaszaj zmiany wizualnej jako gotowej bez obejrzenia zrzutu ekranu.
+- W trybie dev jest `window.__game` (`rig`, `controls`, `getWorld()`, `teleport(x, z, yaw, pitch)`):
+  np. `__game.teleport(-150, -20, Math.PI / 2)` stawia robota przed plażą, a
+  `__game.controls.keys.press('KeyW')` symuluje chodzenie (pointer lock nie jest potrzebny).
 
 ## Język
 

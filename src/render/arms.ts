@@ -3,13 +3,13 @@ import { ROBOT, type RobotState } from '../sim/robot';
 
 const METAL = '#7d93b5';
 const ACCENT = '#ffc83d';
-const DARK = '#4d5f80';
+const DARK = '#64799e';
 
 function part(w: number, h: number, d: number, color: string): THREE.Mesh {
   // Own materials: arms must not share state with board materials.
   return new THREE.Mesh(
     new THREE.BoxGeometry(w, h, d),
-    new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.3 }),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05 }),
   );
 }
 

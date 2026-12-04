@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const SKY_TOP = new THREE.Color('#3fa9ff');
+export const SKY_TOP = new THREE.Color('#4cb2ff');
 export const SKY_HORIZON = new THREE.Color('#d4f0ff');
 
 /** Renderer, lights, gradient sky and horizon fog. */
@@ -10,16 +10,16 @@ export function createScene(canvas: HTMLCanvasElement): { renderer: THREE.WebGLR
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
   scene.background = SKY_HORIZON.clone();
   scene.fog = new THREE.Fog(SKY_HORIZON, 260, 750);
 
-  scene.add(new THREE.HemisphereLight('#e8f6ff', '#7cc46a', 1.3));
+  scene.add(new THREE.HemisphereLight('#eef8ff', '#9ad47f', 2.0));
 
-  const sun = new THREE.DirectionalLight('#fff4d6', 2.4);
+  const sun = new THREE.DirectionalLight('#fff4d6', 2.0);
   sun.position.set(-160, 260, 120);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);

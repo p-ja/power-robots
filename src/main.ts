@@ -68,6 +68,16 @@ renderer.setAnimationLoop((now: number) => {
 if (import.meta.env.DEV) {
   // Debug handle for in-browser checks (screenshots, scripted walks).
   Object.assign(window, {
-    __game: { renderer, scene, rig, controls, getWorld: () => world },
+    __game: {
+      renderer,
+      scene,
+      rig,
+      controls,
+      getWorld: () => world,
+      teleport(x: number, z: number, yaw: number, pitch = 0) {
+        world = { ...world, robot: { ...world.robot, position: { x, z }, velocity: { x: 0, z: 0 }, yaw, pitch } };
+        prevRobot = world.robot;
+      },
+    },
   });
 }

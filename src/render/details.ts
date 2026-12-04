@@ -78,33 +78,26 @@ function roofGroup(b: Building): THREE.Group {
 function buildSolarRoof(b: Building): THREE.Group {
   const g = roofGroup(b);
   const w = b.width * 0.7;
-  const d = b.depth * 0.6;
-  const panel = new THREE.Group();
-  const plate = box(w, 0.3, d, '#24408e');
-  panel.add(plate);
-  // Light grid lines on the panel.
+  const d = b.depth * 0.7;
+  const rows = 3;
+  const rowDepth = (d / rows) * 0.75;
+  const tilt = 0.35; // +z edge lower, panels face the sun
   const cols = 6;
-  const rows = 4;
-  for (let i = 1; i < cols; i++) {
-    const l = box(0.15, 0.32, d, '#9fc3ff');
-    l.position.x = -w / 2 + (i * w) / cols;
-    panel.add(l);
+  for (let r = 0; r < rows; r++) {
+    const panel = new THREE.Group();
+    panel.add(box(w, 0.25, rowDepth, '#24408e'));
+    // Light grid lines across the panel.
+    for (let i = 1; i < cols; i++) {
+      const l = box(0.15, 0.27, rowDepth, '#9fc3ff');
+      l.position.x = -w / 2 + (i * w) / cols;
+      panel.add(l);
+    }
+    const mid = box(w, 0.27, 0.15, '#9fc3ff');
+    panel.add(mid);
+    panel.rotation.x = tilt;
+    panel.position.set(0, 0.3 + (rowDepth / 2) * Math.sin(tilt), -d / 2 + (r + 0.5) * (d / rows));
+    g.add(panel);
   }
-  for (let i = 1; i < rows; i++) {
-    const l = box(w, 0.32, 0.15, '#9fc3ff');
-    l.position.z = -d / 2 + (i * d) / rows;
-    panel.add(l);
-  }
-  const frame = box(w + 0.6, 0.2, d + 0.6, '#d8dde6');
-  frame.position.y = -0.2;
-  panel.add(frame);
-  panel.position.y = 1.2;
-  panel.rotation.x = -0.35; // tilted towards the sun side
-  const legA = box(0.4, 1.6, 0.4, '#9aa3ad');
-  legA.position.set(-w / 2 + 1, 0.8, d / 2 - 1);
-  const legB = legA.clone();
-  legB.position.x = w / 2 - 1;
-  g.add(panel, legA, legB);
   return shadowed(g);
 }
 
