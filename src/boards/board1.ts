@@ -75,7 +75,8 @@ export const board1: BoardData = {
   id: 'board1',
   bounds: { minX: -214, maxX: 214, minZ: -130, maxZ: 130 },
   areas: [
-    { kind: 'water', polygon: [rect(-260, -160), rect(-214, -160), rect(-214, 160), rect(-260, 160)] },
+    // Water reaches far past the board so the sea fades into the fog on the horizon.
+    { kind: 'water', polygon: [rect(-900, -700), rect(-214, -700), rect(-214, 700), rect(-900, 700)] },
     { kind: 'beach', polygon: [rect(-214, -130), rect(-188, -130), rect(-188, 130), rect(-214, 130)] },
     { kind: 'plaza', polygon: [rect(128, 22), rect(212, 22), rect(212, 130), rect(128, 130)] },
   ],

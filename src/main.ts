@@ -1,12 +1,22 @@
-import * as THREE from 'three';
+import { board1 } from './boards/board1';
+import { buildBoard } from './render/board';
+import { CameraRig } from './render/cameras';
+import { createScene } from './render/scene';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(window.devicePixelRatio);
-renderer.setSize(window.innerWidth, window.innerHeight, false);
+const { renderer, scene } = createScene(canvas);
+scene.add(buildBoard(board1));
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color('#8fd3ff');
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.5, 1200);
+const rig = new CameraRig(board1.bounds, window.innerWidth / window.innerHeight);
+const sceneFog = scene.fog;
 
-renderer.setAnimationLoop(() => renderer.render(scene, camera));
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  rig.resize(window.innerWidth / window.innerHeight);
+});
+
+renderer.setAnimationLoop(() => {
+  // The top view looks from far above; fog would wash it out.
+  scene.fog = rig.isTopView ? null : sceneFog;
+  renderer.render(scene, rig.active);
+});
