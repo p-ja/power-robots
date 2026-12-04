@@ -113,7 +113,7 @@ Rysunek to widok z góry. Elementy:
 
 ## Fundament (żeby kod przetrwał kolejne fazy)
 
-- **Plansza jako dane:** plik opisujący planszę (`src/boards/plansza1.ts` lub JSON): granice, drogi, rondo, budynki (pozycja, wymiary, wysokość, kolor, typ dachu: zwykły/panel/lądowisko), dekoracje (parasole, auta), start robota, trasa helikoptera. Renderer i kolizje czytają tylko ten plik.
+- **Plansza jako dane:** plik opisujący planszę (`src/boards/board1.ts` lub JSON): granice, drogi, rondo, budynki (pozycja, wymiary, wysokość, kolor, typ dachu: zwykły/panel/lądowisko), dekoracje (parasole, auta), start robota, trasa helikoptera. Renderer i kolizje czytają tylko ten plik.
 - **Logika oddzielona od renderowania:** moduł symulacji (ruch, kolizje, stan świata) bez importu Three.js — da się go uruchomić w Node (testy, później serwer PvP).
 - **Stały krok symulacji** (np. 60 Hz) z interpolacją renderowania.
 - **Sterowanie jako „komendy”** (do przodu, obrót…) przekazywane do symulacji — to samo później przyjdzie przez sieć.

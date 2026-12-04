@@ -54,5 +54,6 @@ Planowany układ: `src/boards/`, `src/sim/`, `src/render/`, `src/input/`, `src/m
 
 ## Język
 
-Rozmowa i dokumenty w `docs/` — po polsku. Kod, nazwy w kodzie i komunikaty commitów —
-po angielsku, z wyjątkiem nazw plansz z rysunku dziecka (np. `plansza1`).
+- **Po angielsku — wszystko techniczne:** kod, nazwy w kodzie (także plików i plansz, np. `board1`),
+  komentarze, komunikaty commitów.
+- **Po polsku:** dokumentacja w `docs/`, opisy (np. PR), rozmowa z agentem.
