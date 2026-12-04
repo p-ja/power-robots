@@ -5,7 +5,9 @@ import { buildBoard } from './render/board';
 import { CameraRig } from './render/cameras';
 import { buildDetails } from './render/details';
 import { createScene } from './render/scene';
-import { FixedStepLoop } from './sim/loop';
+import { createHelicopter } from './render/helicopter';
+import { helicopterPose } from './sim/helicopter';
+import { FixedStepLoop, SIM_DT } from './sim/loop';
 import { ROBOT } from './sim/robot';
 import { createWorld, stepWorld } from './sim/world';
 
@@ -23,6 +25,8 @@ rig.fpp.add(arms.group);
 scene.add(rig.fpp);
 const body = createRobotBody();
 scene.add(body.group);
+const helicopter = createHelicopter();
+scene.add(helicopter.group);
 const sceneFog = scene.fog;
 
 let world = createWorld(board1);
@@ -43,6 +47,8 @@ renderer.setAnimationLoop((now: number) => {
     world = stepWorld(world, controls.takeCommand(), dt);
   });
   rig.updateFpp(prevRobot, world.robot, alpha, controls.pendingLook());
+  const t = world.time + alpha * SIM_DT;
+  helicopter.update(helicopterPose(board1.helicopterRoute, t), t);
   const r = world.robot;
   const speed01 = Math.min(1, Math.hypot(r.velocity.x, r.velocity.z) / ROBOT.walkSpeed);
   arms.update(r, speed01);
