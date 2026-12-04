@@ -16,8 +16,6 @@ Three.js + TypeScript + Vite. Testy: Vitest. Później: Rapier (fizyka, faza 2),
 
 ## Komendy
 
-> Planowane — zaktualizuj, gdy powstanie `package.json`.
-
 - `npm install` — zależności
 - `npm run dev` — serwer deweloperski
 - `npm test` — testy symulacji
