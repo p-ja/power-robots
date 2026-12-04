@@ -46,15 +46,15 @@ const cars: Decoration[] = [
   // On the roundabout.
   car(-17.6, -70.8, 0.5, '#ffd000'),
   // Parking 1.
-  car(-166, -84, 0, '#4dd68c'),
-  car(-154, -74, 0, '#ff8c3d'),
-  car(-166, -58, 0, '#b06bff'),
+  car(-166, -87.6, HALF_PI, '#4dd68c'),
+  car(-154, -70, HALF_PI, '#ff8c3d'),
+  car(-166, -61.2, HALF_PI, '#b06bff'),
   // Parking 2.
   car(62, -17, 0, '#ff4d9a'),
-  car(74, -17, 0, '#3dd6ff'),
-  car(98, -17, 0, '#ffffff'),
-  car(68, 1, 0, '#ffc23d'),
-  car(92, 1, 0, '#5a6bff'),
+  car(78, -17, 0, '#3dd6ff'),
+  car(102, -17, 0, '#ffffff'),
+  car(70, 1, 0, '#ffc23d'),
+  car(94, 1, 0, '#5a6bff'),
 ];
 
 const streetFurniture: Decoration[] = [
