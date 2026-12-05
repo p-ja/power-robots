@@ -13,6 +13,7 @@ export function buildDetails(board: BoardData): THREE.Group {
   for (const b of board.buildings) {
     if (b.roof === 'solar') g.add(buildSolarRoof(b));
     if (b.roof === 'helipad') g.add(buildHelipad(b));
+    if (b.use === 'school') g.add(buildSchoolEntrance(b));
   }
   for (const d of board.decorations) g.add(buildDecoration(d));
   return g;
@@ -124,19 +125,35 @@ function buildHelipad(b: Building): THREE.Group {
   return g;
 }
 
+function decorationModel(d: Decoration): THREE.Group {
+  switch (d.kind) {
+    case 'umbrella':
+      return umbrella(d.color ?? '#ff5a5a');
+    case 'car':
+      return carModel(d.color ?? '#ff4d4d');
+    case 'lamp':
+      return lamp();
+    case 'bench':
+      return bench();
+    case 'bin':
+      return bin();
+    case 'box':
+      return utilityBox(d.color ?? '#7a8a99');
+    case 'flagpole':
+      return flagpole();
+    case 'schoolSign':
+      return schoolSign();
+    case 'bikeRack':
+      return bikeRack();
+    default: {
+      const unknown: never = d.kind;
+      throw new Error(`unknown decoration ${unknown}`);
+    }
+  }
+}
+
 function buildDecoration(d: Decoration): THREE.Group {
-  const g =
-    d.kind === 'umbrella'
-      ? umbrella(d.color ?? '#ff5a5a')
-      : d.kind === 'car'
-        ? carModel(d.color ?? '#ff4d4d')
-        : d.kind === 'lamp'
-          ? lamp()
-          : d.kind === 'bench'
-            ? bench()
-            : d.kind === 'bin'
-              ? bin()
-              : utilityBox(d.color ?? '#7a8a99');
+  const g = decorationModel(d);
   g.position.set(d.position.x, 0, d.position.z);
   g.rotation.y = d.rotation;
   return shadowed(g);
@@ -221,5 +238,114 @@ function utilityBox(color: string): THREE.Group {
   const b = box(1.2, 1.6, 0.8, color);
   b.position.y = 0.8;
   g.add(b);
+  return g;
+}
+
+/** Front door with a canopy, steps and a clock, on the building's local −z wall. */
+function buildSchoolEntrance(b: Building): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(b.center.x, 0, b.center.z);
+  g.rotation.y = b.rotation ?? 0;
+  const front = -b.depth / 2;
+  // The door box covers the ground-floor window behind it.
+  const door = box(4, 3.2, 0.4, '#2d4b7a');
+  door.position.set(0, 1.6, front - 0.1);
+  const frame = box(4.6, 3.6, 0.3, '#ffffff');
+  frame.position.set(0, 1.8, front - 0.02);
+  const canopy = box(7, 0.35, 2.6, '#ffffff');
+  canopy.position.set(0, 3.8, front - 1.3);
+  const steps = box(7, 0.3, 2.4, '#c9ced6');
+  steps.position.set(0, 0.15, front - 1.2);
+  g.add(frame, door, canopy, steps);
+  for (const x of [-3.2, 3.2]) {
+    const pillar = cyl(0.15, 0.15, 3.6, '#ffffff', 8);
+    pillar.position.set(x, 1.8, front - 2.4);
+    g.add(pillar);
+  }
+  // Clock between the two upper window rows.
+  const clock = new THREE.Group();
+  const faceDisc = cyl(0.8, 0.8, 0.15, '#ffffff', 32);
+  faceDisc.rotation.x = Math.PI / 2;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.08, 8, 32), mat('#2d4b7a'));
+  const hour = box(0.1, 0.45, 0.05, '#222831');
+  hour.position.set(0, 0.2, -0.1);
+  const minute = box(0.08, 0.65, 0.05, '#222831');
+  minute.rotation.z = -Math.PI / 2;
+  minute.position.set(0.3, 0, -0.1);
+  clock.add(faceDisc, rim, hour, minute);
+  clock.position.set(0, 6.6, front - 0.1);
+  g.add(clock);
+  return shadowed(g);
+}
+
+/** Flagpole with the Polish flag (white over red), flag along local +x. */
+function flagpole(): THREE.Group {
+  const g = new THREE.Group();
+  const base = cyl(0.5, 0.6, 0.4, '#c9ced6', 12);
+  base.position.y = 0.2;
+  const pole = cyl(0.1, 0.12, 9, '#eef1f5', 10);
+  pole.position.y = 4.5;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), mat('#ffd34d'));
+  knob.position.y = 9.1;
+  const white = box(2.6, 0.8, 0.06, '#ffffff');
+  white.position.set(1.4, 8.4, 0);
+  const red = box(2.6, 0.8, 0.06, '#e8283b');
+  red.position.set(1.4, 7.6, 0);
+  g.add(base, pole, knob, white, red);
+  return g;
+}
+
+let signTexture: THREE.CanvasTexture | undefined;
+/** "SZKOŁA" lettering drawn once on a canvas (no external textures). */
+function schoolSignTexture(): THREE.CanvasTexture {
+  if (signTexture) return signTexture;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#2f6fd6';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 88px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SZKOŁA', canvas.width / 2, canvas.height / 2 + 4);
+  signTexture = new THREE.CanvasTexture(canvas);
+  signTexture.colorSpace = THREE.SRGBColorSpace;
+  return signTexture;
+}
+
+/** Sign board on two posts; the lettering faces local −z. */
+function schoolSign(): THREE.Group {
+  const g = new THREE.Group();
+  for (const x of [-3, 3]) {
+    const post = cyl(0.15, 0.15, 4.2, '#4a5560', 8);
+    post.position.set(x, 2.1, 0);
+    g.add(post);
+  }
+  const plain = mat('#2f6fd6');
+  const lettering = new THREE.MeshStandardMaterial({ map: schoolSignTexture(), roughness: 0.85 });
+  // BoxGeometry material order: +x, −x, +y, −y, +z, −z.
+  const board = new THREE.Mesh(new THREE.BoxGeometry(7, 1.75, 0.25), [plain, plain, plain, plain, lettering, lettering]);
+  board.position.y = 3.4;
+  g.add(board);
+  return g;
+}
+
+/** Row of bike stands (inverted U loops) along local x. */
+function bikeRack(): THREE.Group {
+  const g = new THREE.Group();
+  const rail = box(4.4, 0.1, 0.1, '#4a5560');
+  rail.position.y = 0.05;
+  g.add(rail);
+  const loopGeo = new THREE.TorusGeometry(0.4, 0.05, 6, 12, Math.PI);
+  for (let i = 0; i < 5; i++) {
+    const loop = new THREE.Mesh(loopGeo, mat('#3f74d8'));
+    // Half-torus stretched upwards so both legs reach the rail on the ground.
+    loop.position.set(-1.8 + i * 0.9, 0.05, 0);
+    loop.scale.y = 2;
+    loop.rotation.y = Math.PI / 2;
+    g.add(loop);
+  }
   return g;
 }

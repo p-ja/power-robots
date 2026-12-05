@@ -109,6 +109,59 @@ describe('board1', () => {
     }
   });
 
+  describe('school', () => {
+    const school = board1.buildings.filter((b) => b.use === 'school');
+    const overlap = (a: ReturnType<typeof aabb>, b: ReturnType<typeof aabb>) =>
+      a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ;
+
+    it('is the building in the bottom-right corner', () => {
+      expect(school).toHaveLength(1);
+      expect(school[0].center.x).toBeGreaterThan(100);
+      expect(school[0].center.z).toBeGreaterThan(30);
+    });
+
+    it('has a football pitch and a basketball court within 25 m', () => {
+      for (const kind of ['football', 'basketball'] as const) {
+        const f = board1.fields.find((f) => f.kind === kind);
+        expect(f, kind).toBeDefined();
+        const a = aabb(f!);
+        const b = aabb(school[0], 25);
+        expect(overlap(a, b), `${kind} is far from the school`).toBe(true);
+      }
+    });
+
+    it('fields keep clear of buildings, roads, parking lots and each other', () => {
+      const fields = board1.fields;
+      for (const [i, f] of fields.entries()) {
+        const fa = aabb(f, 1);
+        for (const b of board1.buildings) expect(overlap(fa, aabb(b)), `field ${i} vs building`).toBe(false);
+        for (const l of board1.parkingLots) expect(overlap(fa, aabb(l)), `field ${i} vs lot`).toBe(false);
+        for (const [j, g] of fields.entries()) if (j > i) expect(overlap(fa, aabb(g)), `field ${i} vs ${j}`).toBe(false);
+        for (const r of board1.paths.filter((p) => p.kind === 'road')) {
+          for (const p of r.points) {
+            const hit = p.x > fa.minX - r.width / 2 && p.x < fa.maxX + r.width / 2 && p.z > fa.minZ - r.width / 2 && p.z < fa.maxZ + r.width / 2;
+            expect(hit, `field ${i} vs road`).toBe(false);
+          }
+        }
+      }
+    });
+
+    it('no bench, bin, lamp or box stands on a field', () => {
+      for (const d of board1.decorations.filter((d) => ['bench', 'bin', 'lamp', 'box'].includes(d.kind))) {
+        for (const f of board1.fields) {
+          const a = aabb(f, 1);
+          const on = d.position.x > a.minX && d.position.x < a.maxX && d.position.z > a.minZ && d.position.z < a.maxZ;
+          expect(on, `${d.kind} at ${d.position.x},${d.position.z} is on the ${f.kind} field`).toBe(false);
+        }
+      }
+    });
+
+    it('has a flagpole and a school sign in front of it', () => {
+      expect(board1.decorations.some((d) => d.kind === 'flagpole')).toBe(true);
+      expect(board1.decorations.some((d) => d.kind === 'schoolSign')).toBe(true);
+    });
+  });
+
   it('buildings do not overlap each other', () => {
     const bs = board1.buildings;
     for (let i = 0; i < bs.length; i++) {

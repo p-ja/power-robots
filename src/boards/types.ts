@@ -15,6 +15,15 @@ export interface Building extends Rect {
   color: string;
   roof: RoofKind;
   small?: boolean;
+  /** What the building is; drives extra details. A school gets its entrance on the local −z wall. */
+  use?: 'school';
+}
+
+export type FieldKind = 'football' | 'basketball';
+
+/** Sports field drawn on the ground; its long axis runs along local z (depth). */
+export interface SportsField extends Rect {
+  kind: FieldKind;
 }
 
 export type PathKind = 'road' | 'sidewalk' | 'path';
@@ -60,7 +69,16 @@ export interface Driveway {
   count: number;
 }
 
-export type DecorationKind = 'umbrella' | 'car' | 'lamp' | 'bench' | 'bin' | 'box';
+export type DecorationKind =
+  | 'umbrella'
+  | 'car'
+  | 'lamp'
+  | 'bench'
+  | 'bin'
+  | 'box'
+  | 'flagpole'
+  | 'schoolSign'
+  | 'bikeRack';
 
 export interface Decoration {
   kind: DecorationKind;
@@ -95,6 +113,7 @@ export interface BoardData {
   yieldMarkings: YieldMarking[];
   parkingLots: ParkingLot[];
   buildings: Building[];
+  fields: SportsField[];
   decorations: Decoration[];
   robotStart: { position: Vec2; yaw: number };
   helicopterRoute: HelicopterRoute;

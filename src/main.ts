@@ -4,6 +4,7 @@ import { createArms, createRobotBody } from './render/arms';
 import { buildBoard } from './render/board';
 import { CameraRig } from './render/cameras';
 import { buildDetails } from './render/details';
+import { buildFields } from './render/fields';
 import { createScene } from './render/scene';
 import { createHelicopter } from './render/helicopter';
 import { helicopterPose } from './sim/helicopter';
@@ -13,7 +14,7 @@ import { createWorld, stepWorld } from './sim/world';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const { renderer, scene } = createScene(canvas);
-scene.add(buildBoard(board1), buildDetails(board1));
+scene.add(buildBoard(board1), buildFields(board1), buildDetails(board1));
 
 const rig = new CameraRig(board1.bounds, window.innerWidth / window.innerHeight);
 const controls = new Controls(canvas);

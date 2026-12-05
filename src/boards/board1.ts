@@ -1,6 +1,6 @@
 import { stallCenter, stallYaw } from './parking';
 import type { Vec2 } from '../sim/math';
-import type { BoardData, Building, Decoration, ParkingLot, YieldMarking } from './types';
+import type { BoardData, Building, Decoration, ParkingLot, SportsField, YieldMarking } from './types';
 
 // Board 1, transcribed from docs/plansza.jpg (top view, child's drawing).
 // Pixel → metres: x = (px − 565) · 0.4, z = (py − 365) · 0.4. Top of the drawing is −z.
@@ -18,7 +18,8 @@ const buildings: Building[] = [
   { center: rect(-69, 13), width: 38, depth: 38, height: 9, roof: 'plain', color: '#ffd29e' },
   { center: rect(-146, 75), width: 40, depth: 66, height: 7, roof: 'helipad', color: '#b8e0ff' },
   { center: rect(-74, 89), width: 40, depth: 38, height: 8, roof: 'plain', color: '#e3f59a' },
-  { center: rect(166, 69), width: 32, depth: 42, height: 10, roof: 'plain', color: '#ffb0b0' },
+  // School: entrance faces north (−z), towards the road.
+  { center: rect(166, 69), width: 32, depth: 42, height: 10, roof: 'plain', color: '#ffc27a', use: 'school' },
   // Small buildings at the end of the winding path.
   { center: rect(42, 80), width: 20, depth: 12, height: 4, roof: 'plain', color: '#ffdf9e', small: true },
   { center: rect(43, 94), width: 20, depth: 12, height: 3, roof: 'plain', color: '#b0f0e0', small: true },
@@ -90,6 +91,14 @@ const cars: Decoration[] = [
   parked(parking2, 1, 13, '#ff8c3d'),
 ];
 
+// School yard around the bottom-right building (plaza x 128…212, z 22…130).
+const schoolFields: SportsField[] = [
+  // South of the school, long side along x.
+  { kind: 'football', center: rect(170, 111), width: 22, depth: 40, rotation: HALF_PI },
+  // East of the school, long side along z.
+  { kind: 'basketball', center: rect(197, 69), width: 15, depth: 28 },
+];
+
 const streetFurniture: Decoration[] = [
   { kind: 'lamp', position: rect(134, 28), rotation: 0 },
   { kind: 'lamp', position: rect(206, 28), rotation: 0 },
@@ -97,9 +106,15 @@ const streetFurniture: Decoration[] = [
   { kind: 'lamp', position: rect(206, 124), rotation: 0 },
   { kind: 'lamp', position: rect(140, 70), rotation: 0 },
   { kind: 'bench', position: rect(145, 44), rotation: 0 },
-  { kind: 'bench', position: rect(190, 112), rotation: HALF_PI },
+  // Spectator benches south of the pitch, facing it (benches face local +z).
+  { kind: 'bench', position: rect(160, 126.5), rotation: Math.PI },
+  { kind: 'bench', position: rect(180, 126.5), rotation: Math.PI },
   { kind: 'bin', position: rect(150, 40), rotation: 0 },
-  { kind: 'bin', position: rect(186, 104), rotation: 0 },
+  { kind: 'bin', position: rect(196, 100), rotation: 0 },
+  { kind: 'flagpole', position: rect(156, 40), rotation: 0 },
+  // Sign faces the road (north); its face is on local −z.
+  { kind: 'schoolSign', position: rect(176, 38), rotation: 0 },
+  { kind: 'bikeRack', position: rect(140, 82), rotation: HALF_PI },
   { kind: 'box', position: rect(202, 40), rotation: 0, color: '#7a8a99' },
   { kind: 'box', position: rect(202, 47), rotation: 0, color: '#7a8a99' },
 ];
@@ -139,6 +154,7 @@ export const board1: BoardData = {
   ],
   parkingLots: [parking1, parking2],
   buildings,
+  fields: schoolFields,
   decorations: [...umbrellas, ...cars, ...streetFurniture],
   robotStart: { position: rect(19, 6), yaw: 0 },
   // Phase chosen so that at t = 0 the helicopter is near (−48, −106), where the drawing shows it.

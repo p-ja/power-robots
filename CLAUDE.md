@@ -43,7 +43,7 @@ Układ:
 - `src/sim/` — `loop.ts` (stały krok), `math.ts`, `collision.ts`, `robot.ts` (`Command`, `ROBOT`,
   `stepRobot`), `world.ts`, `helicopter.ts`. Testy `*.test.ts` obok kodu.
 - `src/input/` — `keys.ts` (testowalne, bez DOM), `controls.ts` (DOM, pointer lock).
-- `src/render/` — `scene.ts`, `board.ts`, `details.ts`, `cameras.ts` (FPP + widok z góry),
+- `src/render/` — `scene.ts`, `board.ts`, `details.ts` (detale i dekoracje, m.in. wejście szkoły), `fields.ts` (boiska), `cameras.ts` (FPP + widok z góry),
   `arms.ts` (ramiona w kadrze, bryła robota), `helicopter.ts`.
 - `src/main.ts` — pętla gry: input → sim (60 Hz) → render.
 
