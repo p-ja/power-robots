@@ -116,6 +116,53 @@ describe('board1', () => {
       }
     });
 
+    it('every road end meets the roundabout, the board edge, or enters a parking lot full-width', () => {
+      const { center, outerRadius } = board1.roundabout;
+      const { minX, maxX, minZ, maxZ } = board1.bounds;
+      const onLot = (p: { x: number; z: number }) =>
+        board1.parkingLots.some((l) => {
+          const b = aabb(l, 0.01);
+          return p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ;
+        });
+      for (const r of board1.paths.filter((p) => p.kind === 'road')) {
+        const n = r.points.length;
+        for (const [end, prev] of [
+          [r.points[0], r.points[1]],
+          [r.points[n - 1], r.points[n - 2]],
+        ]) {
+          const onRing = Math.abs(Math.hypot(end.x - center.x, end.z - center.z) - outerRadius) <= 2;
+          const onEdge = end.x <= minX || end.x >= maxX || end.z <= minZ || end.z >= maxZ;
+          if (onRing || onEdge) continue;
+          // Both kerbs of the road end must lie on the lot, so road and lot share a full-width seam.
+          const len = Math.hypot(end.x - prev.x, end.z - prev.z);
+          const nx = -(end.z - prev.z) / len;
+          const nz = (end.x - prev.x) / len;
+          for (const side of [-1, 1]) {
+            const kerb = { x: end.x + (side * nx * r.width) / 2, z: end.z + (side * nz * r.width) / 2 };
+            expect(onLot(kerb), `road end ${end.x},${end.z}: kerb ${side} is off any parking lot`).toBe(true);
+          }
+        }
+      }
+    });
+
+    it('no road runs into a building', () => {
+      for (const r of board1.paths.filter((p) => p.kind === 'road')) {
+        for (let i = 1; i < r.points.length; i++) {
+          const a = r.points[i - 1];
+          const b = r.points[i];
+          const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z));
+          for (let k = 0; k <= steps; k++) {
+            const p = { x: a.x + ((b.x - a.x) * k) / steps, z: a.z + ((b.z - a.z) * k) / steps };
+            for (const bd of board1.buildings) {
+              const box = aabb(bd, r.width / 2);
+              const hit = p.x > box.minX && p.x < box.maxX && p.z > box.minZ && p.z < box.maxZ;
+              expect(hit, `road through ${p.x.toFixed(1)},${p.z.toFixed(1)} hits building at ${bd.center.x},${bd.center.z}`).toBe(false);
+            }
+          }
+        }
+      }
+    });
+
     it('roundabout ring is as wide as the roads', () => {
       const ring = board1.roundabout.outerRadius - board1.roundabout.islandRadius;
       const road = board1.paths.find((p) => p.kind === 'road')!.width;

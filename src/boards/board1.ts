@@ -101,7 +101,7 @@ export const board1: BoardData = {
       width: ROAD_WIDTH,
       points: [rect(-39, -40), rect(-94, -38), rect(-118, -50), rect(-132, -60), rect(-152, -64)],
     },
-    { kind: 'road', width: ROAD_WIDTH, points: [rect(114, 14), rect(214, 14)] },
+    { kind: 'road', width: ROAD_WIDTH, points: [rect(110, -3), rect(214, -3)] }, // leaves parking 2's aisle through its east side
     {
       kind: 'sidewalk',
       width: 5,
