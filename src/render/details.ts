@@ -54,7 +54,7 @@ function buildYieldMarking(m: YieldMarking, board: BoardData): THREE.Group {
   const geo = new THREE.ShapeGeometry(tri);
   // Lay flat facing up: shape (x, y) → (x, 0, −y), so the apex ends up along local +z.
   geo.rotateX(-Math.PI / 2);
-  const count = Math.floor(m.width / 1.7);
+  const count = Math.max(1, Math.floor(m.width / 1.5));
   for (let i = 0; i < count; i++) {
     const t = new THREE.Mesh(geo, mat('#ffffff'));
     t.position.x = -m.width / 2 + (i + 0.5) * (m.width / count);

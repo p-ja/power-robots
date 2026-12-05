@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { parkingLayout, stallOffset } from '../boards/parking';
+import { parkingLayout, stallOffset, stalls } from '../boards/parking';
 import type { Area, BoardData, Building, ParkingLot, PathKind, PathStrip, Roundabout } from '../boards/types';
 import type { Vec2 } from '../sim/math';
 
@@ -168,12 +168,16 @@ function buildRoundabout(r: Roundabout): THREE.Group {
 function buildParking(lot: ParkingLot): THREE.Group {
   const g = new THREE.Group();
   g.add(flat(new THREE.PlaneGeometry(lot.width, lot.depth), COLORS.asphalt, Y.parking));
-  // Stall dividers: one line between neighbouring stalls (and at both row ends), in both rows.
+  // Stall dividers on both sides of every painted stall; driveway gaps stay unmarked.
   const { alongX, perRow } = parkingLayout(lot);
-  for (const row of [0, 1] as const) {
-    const { across } = stallOffset(lot, row, 0);
-    for (let i = 0; i <= perRow; i++) {
-      const along = -(perRow * lot.stallWidth) / 2 + i * lot.stallWidth;
+  const drawn = new Set<string>();
+  for (const st of stalls(lot)) {
+    const { across } = stallOffset(lot, st.row, st.index);
+    for (const edge of [st.index, st.index + 1]) {
+      const key = `${st.row}:${edge}`;
+      if (drawn.has(key)) continue;
+      drawn.add(key);
+      const along = -(perRow * lot.stallWidth) / 2 + edge * lot.stallWidth;
       const line = flat(new THREE.PlaneGeometry(0.25, lot.stallDepth), COLORS.line, Y.line);
       if (alongX) line.position.set(along, Y.line, across);
       else {

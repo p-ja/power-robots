@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parkingLayout, stallCenter } from './parking';
+import { parkingLayout, stallCenter, stallRect, stalls } from './parking';
 import type { ParkingLot } from './types';
 
 const wide: ParkingLot = { center: { x: 10, z: 20 }, width: 40, depth: 22, stallWidth: 4, stallDepth: 7 };
@@ -40,5 +40,26 @@ describe('stallCenter', () => {
 
   it('rejects stalls that do not exist', () => {
     expect(() => stallCenter(wide, 0, 10)).toThrow();
+  });
+});
+
+describe('stalls', () => {
+  it('lists every stall in both rows', () => {
+    expect(stalls(wide)).toHaveLength(20);
+  });
+
+  it('leaves out driveway stalls', () => {
+    const lot = { ...wide, driveways: [{ row: 1 as const, first: 4, count: 3 }] };
+    const list = stalls(lot);
+    expect(list).toHaveLength(17);
+    expect(list.some((s) => s.row === 1 && s.index >= 4 && s.index <= 6)).toBe(false);
+    expect(list.some((s) => s.row === 0 && s.index === 5)).toBe(true);
+  });
+});
+
+describe('stallRect', () => {
+  it('is the stall footprint in world space, sized along the rows', () => {
+    expect(stallRect(wide, 0, 0)).toEqual({ center: { x: -8, z: 12.5 }, width: 4, depth: 7, rotation: 0 });
+    expect(stallRect(tall, 0, 0)).toEqual({ center: { x: -7.5, z: -18 }, width: 7, depth: 4, rotation: 0 });
   });
 });

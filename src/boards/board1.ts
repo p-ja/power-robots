@@ -1,5 +1,6 @@
 import { stallCenter, stallYaw } from './parking';
-import type { BoardData, Building, Decoration, ParkingLot } from './types';
+import type { Vec2 } from '../sim/math';
+import type { BoardData, Building, Decoration, ParkingLot, YieldMarking } from './types';
 
 // Board 1, transcribed from docs/plansza.jpg (top view, child's drawing).
 // Pixel → metres: x = (px − 565) · 0.4, z = (py − 365) · 0.4. Top of the drawing is −z.
@@ -44,8 +45,28 @@ const car = (x: number, z: number, rotation: number, color: string): Decoration 
 const ROAD_WIDTH = 10;
 const STALL = { stallWidth: 3.8, stallDepth: 7.2 };
 
-const parking1: ParkingLot = { center: rect(-160, -70), width: 22, depth: 44, ...STALL };
+// The west road enters parking 1 from its east side, so stalls 5–7 of that row are a driveway.
+const parking1: ParkingLot = {
+  center: rect(-160, -70),
+  width: 22,
+  depth: 44,
+  ...STALL,
+  driveways: [{ row: 1, first: 5, count: 3 }],
+};
 const parking2: ParkingLot = { center: rect(82, -4), width: 64, depth: 22, ...STALL };
+
+const ROUNDABOUT_CENTER = rect(-2, -44);
+
+/**
+ * "Give way" row across the entry lane only: with right-hand traffic that is the right half
+ * of the road for a driver heading towards the roundabout. roadEnd is where the road meets the ring.
+ */
+function entryLaneYield(roadEnd: Vec2, rotation: number): YieldMarking {
+  const len = Math.hypot(ROUNDABOUT_CENTER.x - roadEnd.x, ROUNDABOUT_CENTER.z - roadEnd.z);
+  const f = { x: (ROUNDABOUT_CENTER.x - roadEnd.x) / len, z: (ROUNDABOUT_CENTER.z - roadEnd.z) / len };
+  const lane = ROAD_WIDTH / 4;
+  return { position: rect(roadEnd.x - f.z * lane, roadEnd.z + f.x * lane), rotation, width: ROAD_WIDTH / 2 };
+}
 
 const parked = (lot: ParkingLot, row: 0 | 1, index: number, color: string): Decoration => {
   const p = stallCenter(lot, row, index);
@@ -59,7 +80,7 @@ const cars: Decoration[] = [
   // On the roundabout, mid-ring, going anticlockwise (seen from above).
   car(-18.6, -72.5, 2.07, '#ffd000'),
   parked(parking1, 0, 1, '#4dd68c'),
-  parked(parking1, 1, 5, '#ff8c3d'),
+  parked(parking1, 1, 9, '#ff8c3d'),
   parked(parking1, 0, 7, '#b06bff'),
   parked(parking2, 0, 2, '#ff4d9a'),
   parked(parking2, 0, 6, '#3dd6ff'),
@@ -99,9 +120,9 @@ export const board1: BoardData = {
     {
       kind: 'road',
       width: ROAD_WIDTH,
-      points: [rect(-39, -40), rect(-94, -38), rect(-118, -50), rect(-132, -60), rect(-152, -64)],
+      points: [rect(-39, -40), rect(-94, -38), rect(-118, -50), rect(-132, -60), rect(-140, -66.2), rect(-152, -66.2)],
     },
-    { kind: 'road', width: ROAD_WIDTH, points: [rect(110, -3), rect(214, -3)] }, // leaves parking 2's aisle through its east side
+    { kind: 'road', width: ROAD_WIDTH, points: [rect(113, -3), rect(214, -3)] }, // leaves parking 2's aisle through its east side
     {
       kind: 'sidewalk',
       width: 5,
@@ -109,12 +130,12 @@ export const board1: BoardData = {
     },
     { kind: 'path', width: 6, points: [rect(66, 7), rect(60, 46), rect(56, 66)] },
   ],
-  roundabout: { center: rect(-2, -44), outerRadius: 38, islandRadius: 38 - ROAD_WIDTH },
+  roundabout: { center: ROUNDABOUT_CENTER, outerRadius: 38, islandRadius: 38 - ROAD_WIDTH },
   yieldMarkings: [
-    { position: rect(-2, -82), rotation: 0, width: ROAD_WIDTH },
-    { position: rect(-2, -6), rotation: 0, width: ROAD_WIDTH },
-    { position: rect(36, -50), rotation: HALF_PI, width: ROAD_WIDTH },
-    { position: rect(-40, -42), rotation: HALF_PI, width: ROAD_WIDTH },
+    entryLaneYield(rect(-2, -82), 0),
+    entryLaneYield(rect(-4, -6), 0),
+    entryLaneYield(rect(34, -50), HALF_PI),
+    entryLaneYield(rect(-39, -40), HALF_PI),
   ],
   parkingLots: [parking1, parking2],
   buildings,

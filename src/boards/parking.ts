@@ -1,5 +1,5 @@
 import type { Vec2 } from '../sim/math';
-import type { ParkingLot } from './types';
+import type { ParkingLot, Rect } from './types';
 
 /**
  * Ground footprint of a toy car (wheels included), metres. Cars are ~1.35× real size so they read
@@ -51,4 +51,34 @@ export function stallCenter(lot: ParkingLot, row: 0 | 1, index: number): Vec2 {
 /** Yaw for a car parked nose-in in a stall (car length runs across the rows). */
 export function stallYaw(lot: ParkingLot): number {
   return (parkingLayout(lot).alongX ? 0 : Math.PI / 2) + (lot.rotation ?? 0);
+}
+
+export interface Stall {
+  row: 0 | 1;
+  index: number;
+  center: Vec2;
+}
+
+/** Stalls that are painted and can hold a car: all of them except driveway gaps. */
+export function stalls(lot: ParkingLot): Stall[] {
+  const { perRow } = parkingLayout(lot);
+  const out: Stall[] = [];
+  for (const row of [0, 1] as const) {
+    for (let index = 0; index < perRow; index++) {
+      const gap = (lot.driveways ?? []).some((d) => d.row === row && index >= d.first && index < d.first + d.count);
+      if (!gap) out.push({ row, index, center: stallCenter(lot, row, index) });
+    }
+  }
+  return out;
+}
+
+/** World footprint of one stall. */
+export function stallRect(lot: ParkingLot, row: 0 | 1, index: number): Rect {
+  const { alongX } = parkingLayout(lot);
+  return {
+    center: stallCenter(lot, row, index),
+    width: alongX ? lot.stallWidth : lot.stallDepth,
+    depth: alongX ? lot.stallDepth : lot.stallWidth,
+    rotation: lot.rotation ?? 0,
+  };
 }

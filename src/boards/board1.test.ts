@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { board1 } from './board1';
-import { CAR, parkingLayout, stallCenter, stallYaw } from './parking';
+import { CAR, parkingLayout, stallRect, stalls, stallYaw } from './parking';
 import type { Rect } from './types';
 
 /** Corners of a (possibly rotated) rect. */
@@ -86,6 +86,26 @@ describe('board1', () => {
     for (const m of board1.yieldMarkings) {
       const d = Math.hypot(m.position.x - center.x, m.position.z - center.z);
       expect(Math.abs(d - outerRadius)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('yield markings cover only the entry lane (right-hand traffic)', () => {
+    const { center } = board1.roundabout;
+    const roads = board1.paths.filter((p) => p.kind === 'road');
+    for (const m of board1.yieldMarkings) {
+      // The road end at the ring nearest to this marking.
+      const ends = roads.flatMap((r) => [r.points[0], r.points[r.points.length - 1]]);
+      const end = ends.reduce((best, e) =>
+        Math.hypot(e.x - m.position.x, e.z - m.position.z) < Math.hypot(best.x - m.position.x, best.z - m.position.z) ? e : best,
+      );
+      const road = roads.find((r) => r.points.includes(end))!;
+      expect(m.width).toBeCloseTo(road.width / 2);
+      // Driving towards the centre, the right-hand side is (−f.z, f.x).
+      const len = Math.hypot(center.x - end.x, center.z - end.z);
+      const f = { x: (center.x - end.x) / len, z: (center.z - end.z) / len };
+      const right = { x: -f.z, z: f.x };
+      const side = (m.position.x - end.x) * right.x + (m.position.z - end.z) * right.z;
+      expect(side, `marking at ${m.position.x},${m.position.z}`).toBeCloseTo(road.width / 4, 1);
     }
   });
 
@@ -185,14 +205,40 @@ describe('board1', () => {
       expect(parked.length).toBeGreaterThanOrEqual(5);
       for (const c of parked) {
         const lot = inLot(c.position)!;
-        const { perRow } = parkingLayout(lot);
-        const hit = ([0, 1] as const).some((row) =>
-          Array.from({ length: perRow }, (_, i) => stallCenter(lot, row, i)).some(
-            (s) => Math.hypot(s.x - c.position.x, s.z - c.position.z) < 0.01,
-          ),
-        );
+        const hit = stalls(lot).some((s) => Math.hypot(s.center.x - c.position.x, s.center.z - c.position.z) < 0.01);
         expect(hit, `car at ${c.position.x},${c.position.z} is not in a stall`).toBe(true);
         expect(c.rotation).toBeCloseTo(stallYaw(lot));
+      }
+    });
+
+    it('no road crosses a parking stall (lots leave driveways where roads enter)', () => {
+      const inRect = (p: { x: number; z: number }, r: Rect) => {
+        const c = Math.cos(r.rotation ?? 0);
+        const s = Math.sin(r.rotation ?? 0);
+        const dx = p.x - r.center.x;
+        const dz = p.z - r.center.z;
+        // Inverse of the Three.js rotation.y mapping used in corners().
+        const lx = dx * c - dz * s;
+        const lz = dx * s + dz * c;
+        return Math.abs(lx) < r.width / 2 - 0.05 && Math.abs(lz) < r.depth / 2 - 0.05;
+      };
+      const stallRects = board1.parkingLots.flatMap((l) => stalls(l).map((s) => stallRect(l, s.row, s.index)));
+      for (const r of board1.paths.filter((p) => p.kind === 'road')) {
+        for (let i = 1; i < r.points.length; i++) {
+          const a = r.points[i - 1];
+          const b = r.points[i];
+          const len = Math.hypot(b.x - a.x, b.z - a.z);
+          const nx = -(b.z - a.z) / len;
+          const nz = (b.x - a.x) / len;
+          for (let k = 0; k <= Math.ceil(len * 2); k++) {
+            const t = k / Math.ceil(len * 2);
+            for (let o = -r.width / 2; o <= r.width / 2 + 1e-9; o += 0.5) {
+              const p = { x: a.x + (b.x - a.x) * t + nx * o, z: a.z + (b.z - a.z) * t + nz * o };
+              const hit = stallRects.find((sr) => inRect(p, sr));
+              expect(hit, `road at ${p.x.toFixed(1)},${p.z.toFixed(1)} crosses a stall`).toBeUndefined();
+            }
+          }
+        }
       }
     });
   });

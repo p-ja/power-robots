@@ -49,6 +49,15 @@ export interface ParkingLot extends Rect {
   /** Stall size: width along the row, depth across it (metres). */
   stallWidth: number;
   stallDepth: number;
+  /** Stalls left out so a road can enter the lot from the side. */
+  driveways?: Driveway[];
+}
+
+/** A run of left-out stalls in one row: indices first … first + count − 1. */
+export interface Driveway {
+  row: 0 | 1;
+  first: number;
+  count: number;
 }
 
 export type DecorationKind = 'umbrella' | 'car' | 'lamp' | 'bench' | 'bin' | 'box';
