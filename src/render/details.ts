@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BoardData, Building, Decoration, YieldMarking } from '../boards/types';
+import { CAR } from '../boards/parking';
 import { mat } from './board';
 
 const LINE_Y = 0.09;
@@ -155,9 +156,10 @@ function umbrella(color: string): THREE.Group {
   return g;
 }
 
-/** Toy car, length along local z (≈4.5 × 2 m). */
+/** Toy car, length along local z; modelled at 4.5 m and scaled up to the CAR footprint. */
 function carModel(color: string): THREE.Group {
   const g = new THREE.Group();
+  g.scale.setScalar(CAR.length / 4.5);
   const body = box(2, 1, 4.5, color);
   body.position.y = 0.8;
   const cabin = box(1.8, 0.8, 2.4, '#e9f4ff');

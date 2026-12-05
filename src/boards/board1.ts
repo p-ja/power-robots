@@ -1,4 +1,5 @@
-import type { BoardData, Building, Decoration } from './types';
+import { stallCenter, stallYaw } from './parking';
+import type { BoardData, Building, Decoration, ParkingLot } from './types';
 
 // Board 1, transcribed from docs/plansza.jpg (top view, child's drawing).
 // Pixel → metres: x = (px − 565) · 0.4, z = (py − 365) · 0.4. Top of the drawing is −z.
@@ -39,22 +40,33 @@ const car = (x: number, z: number, rotation: number, color: string): Decoration 
   color,
 });
 
+// Roads are 10 m wide: two 5 m lanes, right-hand traffic. Stalls fit one toy car (see parking.ts).
+const ROAD_WIDTH = 10;
+const STALL = { stallWidth: 3.8, stallDepth: 7.2 };
+
+const parking1: ParkingLot = { center: rect(-160, -70), width: 22, depth: 44, ...STALL };
+const parking2: ParkingLot = { center: rect(82, -4), width: 64, depth: 22, ...STALL };
+
+const parked = (lot: ParkingLot, row: 0 | 1, index: number, color: string): Decoration => {
+  const p = stallCenter(lot, row, index);
+  return car(p.x, p.z, stallYaw(lot), color);
+};
+
 const cars: Decoration[] = [
-  // Stopped on the road to the right.
-  car(68, -52, HALF_PI, '#ff4d4d'),
-  car(118, -52, HALF_PI, '#3d7bff'),
-  // On the roundabout.
-  car(-17.6, -70.8, 0.5, '#ffd000'),
-  // Parking 1.
-  car(-166, -87.6, HALF_PI, '#4dd68c'),
-  car(-154, -70, HALF_PI, '#ff8c3d'),
-  car(-166, -61.2, HALF_PI, '#b06bff'),
-  // Parking 2.
-  car(62, -17, 0, '#ff4d9a'),
-  car(78, -17, 0, '#3dd6ff'),
-  car(102, -17, 0, '#ffffff'),
-  car(70, 1, 0, '#ffc23d'),
-  car(94, 1, 0, '#5a6bff'),
+  // Driving west on the road to the right, in the north (right-hand) lane.
+  car(68, -52.9, HALF_PI, '#ff4d4d'),
+  car(118, -53.4, HALF_PI, '#3d7bff'),
+  // On the roundabout, mid-ring, going anticlockwise (seen from above).
+  car(-18.6, -72.5, 2.07, '#ffd000'),
+  parked(parking1, 0, 1, '#4dd68c'),
+  parked(parking1, 1, 5, '#ff8c3d'),
+  parked(parking1, 0, 7, '#b06bff'),
+  parked(parking2, 0, 2, '#ff4d9a'),
+  parked(parking2, 0, 6, '#3dd6ff'),
+  parked(parking2, 0, 11, '#ffffff'),
+  parked(parking2, 1, 4, '#ffc23d'),
+  parked(parking2, 1, 9, '#5a6bff'),
+  parked(parking2, 1, 13, '#ff8c3d'),
 ];
 
 const streetFurniture: Decoration[] = [
@@ -81,33 +93,30 @@ export const board1: BoardData = {
     { kind: 'plaza', polygon: [rect(128, 22), rect(212, 22), rect(212, 130), rect(128, 130)] },
   ],
   paths: [
-    { kind: 'road', width: 14, points: [rect(-2, -82), rect(-2, -130)] },
-    { kind: 'road', width: 14, points: [rect(-4, -6), rect(-11, 130)] },
-    { kind: 'road', width: 14, points: [rect(34, -50), rect(214, -52)] },
+    { kind: 'road', width: ROAD_WIDTH, points: [rect(-2, -82), rect(-2, -130)] },
+    { kind: 'road', width: ROAD_WIDTH, points: [rect(-4, -6), rect(-11, 130)] },
+    { kind: 'road', width: ROAD_WIDTH, points: [rect(34, -50), rect(214, -52)] },
     {
       kind: 'road',
-      width: 14,
-      points: [rect(-39, -40), rect(-94, -38), rect(-118, -50), rect(-132, -60), rect(-146, -64)],
+      width: ROAD_WIDTH,
+      points: [rect(-39, -40), rect(-94, -38), rect(-118, -50), rect(-132, -60), rect(-152, -64)],
     },
-    { kind: 'road', width: 14, points: [rect(114, 14), rect(214, 14)] },
+    { kind: 'road', width: ROAD_WIDTH, points: [rect(114, 14), rect(214, 14)] },
     {
       kind: 'sidewalk',
       width: 5,
       points: [rect(-156, -92), rect(-158, -108), rect(-178, -106), rect(-194, -86)],
     },
-    { kind: 'path', width: 6, points: [rect(66, 10), rect(60, 46), rect(56, 66)] },
+    { kind: 'path', width: 6, points: [rect(66, 7), rect(60, 46), rect(56, 66)] },
   ],
-  roundabout: { center: rect(-2, -44), outerRadius: 38, islandRadius: 24 },
+  roundabout: { center: rect(-2, -44), outerRadius: 38, islandRadius: 38 - ROAD_WIDTH },
   yieldMarkings: [
-    { position: rect(-2, -82), rotation: 0, width: 14 },
-    { position: rect(-2, -6), rotation: 0, width: 14 },
-    { position: rect(36, -50), rotation: HALF_PI, width: 14 },
-    { position: rect(-40, -42), rotation: HALF_PI, width: 14 },
+    { position: rect(-2, -82), rotation: 0, width: ROAD_WIDTH },
+    { position: rect(-2, -6), rotation: 0, width: ROAD_WIDTH },
+    { position: rect(36, -50), rotation: HALF_PI, width: ROAD_WIDTH },
+    { position: rect(-40, -42), rotation: HALF_PI, width: ROAD_WIDTH },
   ],
-  parkingLots: [
-    { center: rect(-160, -70), width: 28, depth: 44, stalls: 10 },
-    { center: rect(82, -8), width: 64, depth: 36, stalls: 16 },
-  ],
+  parkingLots: [parking1, parking2],
   buildings,
   decorations: [...umbrellas, ...cars, ...streetFurniture],
   robotStart: { position: rect(19, 6), yaw: 0 },

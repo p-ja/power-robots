@@ -44,8 +44,11 @@ export interface YieldMarking {
   width: number;
 }
 
+/** Two rows of stalls along the longer side; as many stalls as fit (see boards/parking.ts). */
 export interface ParkingLot extends Rect {
-  stalls: number;
+  /** Stall size: width along the row, depth across it (metres). */
+  stallWidth: number;
+  stallDepth: number;
 }
 
 export type DecorationKind = 'umbrella' | 'car' | 'lamp' | 'bench' | 'bin' | 'box';

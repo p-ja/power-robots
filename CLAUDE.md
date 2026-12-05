@@ -37,7 +37,8 @@ Kod ma przetrwać kolejne fazy (walka, PvP, nowe plansze). Dlatego:
 
 Układ:
 
-- `src/boards/` — `types.ts` (typy danych planszy), `board1.ts` (plansza z rysunku; przeliczenie
+- `src/boards/` — `types.ts` (typy danych planszy), `parking.ts` (wymiary auta `CAR`, układ miejsc
+  parkingowych — z nich wynikają koperty, pasy i model auta), `board1.ts` (plansza z rysunku; przeliczenie
   z pikseli `plansza.jpg`: `x = (px − 565) · 0.4`, `z = (py − 365) · 0.4`, góra rysunku = `−z`).
 - `src/sim/` — `loop.ts` (stały krok), `math.ts`, `collision.ts`, `robot.ts` (`Command`, `ROBOT`,
   `stepRobot`), `world.ts`, `helicopter.ts`. Testy `*.test.ts` obok kodu.

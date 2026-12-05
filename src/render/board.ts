@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { parkingLayout, stallOffset } from '../boards/parking';
 import type { Area, BoardData, Building, ParkingLot, PathKind, PathStrip, Roundabout } from '../boards/types';
 import type { Vec2 } from '../sim/math';
 
@@ -167,18 +168,14 @@ function buildRoundabout(r: Roundabout): THREE.Group {
 function buildParking(lot: ParkingLot): THREE.Group {
   const g = new THREE.Group();
   g.add(flat(new THREE.PlaneGeometry(lot.width, lot.depth), COLORS.asphalt, Y.parking));
-  // Two rows of stalls along the longer side; lines run across it.
-  const long = Math.max(lot.width, lot.depth);
-  const short = Math.min(lot.width, lot.depth);
-  const perRow = Math.ceil(lot.stalls / 2);
-  const stallW = long / perRow;
-  const lineLen = short * 0.38;
-  for (let i = 0; i <= perRow; i++) {
-    const along = -long / 2 + i * stallW;
-    for (const side of [-1, 1]) {
-      const across = side * (short / 2 - lineLen / 2 - 0.3);
-      const line = flat(new THREE.PlaneGeometry(0.4, lineLen), COLORS.line, Y.line);
-      if (lot.width >= lot.depth) line.position.set(along, Y.line, across);
+  // Stall dividers: one line between neighbouring stalls (and at both row ends), in both rows.
+  const { alongX, perRow } = parkingLayout(lot);
+  for (const row of [0, 1] as const) {
+    const { across } = stallOffset(lot, row, 0);
+    for (let i = 0; i <= perRow; i++) {
+      const along = -(perRow * lot.stallWidth) / 2 + i * lot.stallWidth;
+      const line = flat(new THREE.PlaneGeometry(0.25, lot.stallDepth), COLORS.line, Y.line);
+      if (alongX) line.position.set(along, Y.line, across);
       else {
         line.position.set(across, Y.line, along);
         line.rotation.y = Math.PI / 2;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { board1 } from './board1';
+import { CAR, parkingLayout, stallCenter, stallYaw } from './parking';
 import type { Rect } from './types';
 
 /** Corners of a (possibly rotated) rect. */
@@ -98,5 +99,54 @@ describe('board1', () => {
         expect(overlap, `buildings ${i} and ${j} overlap`).toBe(false);
       }
     }
+  });
+
+  describe('proportions (toy cars vs roads, stalls)', () => {
+    const cars = board1.decorations.filter((d) => d.kind === 'car');
+    const inLot = (p: { x: number; z: number }) =>
+      board1.parkingLots.find((l) => {
+        const b = aabb(l);
+        return p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ;
+      });
+
+    it('each road fits two lanes of cars with room to spare', () => {
+      for (const r of board1.paths.filter((p) => p.kind === 'road')) {
+        expect(r.width / 2).toBeGreaterThanOrEqual(CAR.width * 1.4);
+        expect(r.width / 2).toBeLessThanOrEqual(CAR.width * 2);
+      }
+    });
+
+    it('roundabout ring is as wide as the roads', () => {
+      const ring = board1.roundabout.outerRadius - board1.roundabout.islandRadius;
+      const road = board1.paths.find((p) => p.kind === 'road')!.width;
+      expect(ring).toBe(road);
+    });
+
+    it('stalls are a bit larger than a car, not several times larger', () => {
+      for (const lot of board1.parkingLots) {
+        expect(lot.stallWidth / CAR.width).toBeGreaterThan(1.1);
+        expect(lot.stallWidth / CAR.width).toBeLessThan(1.4);
+        expect(lot.stallDepth / CAR.length).toBeGreaterThan(1.05);
+        expect(lot.stallDepth / CAR.length).toBeLessThan(1.3);
+        // Two rows and an aisle a car can turn into.
+        expect(parkingLayout(lot).short).toBeGreaterThanOrEqual(2 * lot.stallDepth + CAR.length);
+      }
+    });
+
+    it('every car on a parking lot stands in the middle of a stall, nose-in', () => {
+      const parked = cars.filter((c) => inLot(c.position));
+      expect(parked.length).toBeGreaterThanOrEqual(5);
+      for (const c of parked) {
+        const lot = inLot(c.position)!;
+        const { perRow } = parkingLayout(lot);
+        const hit = ([0, 1] as const).some((row) =>
+          Array.from({ length: perRow }, (_, i) => stallCenter(lot, row, i)).some(
+            (s) => Math.hypot(s.x - c.position.x, s.z - c.position.z) < 0.01,
+          ),
+        );
+        expect(hit, `car at ${c.position.x},${c.position.z} is not in a stall`).toBe(true);
+        expect(c.rotation).toBeCloseTo(stallYaw(lot));
+      }
+    });
   });
 });
