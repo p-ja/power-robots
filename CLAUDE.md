@@ -16,6 +16,7 @@ Three.js + TypeScript + Vite. Testy: Vitest. Później: Rapier (fizyka, faza 2),
 
 ## Komendy
 
+- `nvm use` — wersja Node z `.nvmrc` (24)
 - `npm install` — zależności
 - `npm run dev` — serwer deweloperski
 - `npm test` — testy symulacji
