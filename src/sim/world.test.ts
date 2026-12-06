@@ -5,7 +5,8 @@ import { SIM_DT } from './loop';
 import type { Command } from './robot';
 import { createWorld, stepWorld, type World } from './world';
 
-const RUN_FORWARD: Command = { forward: 1, strafe: 0, run: true, yawDelta: 0, pitchDelta: 0 };
+const RUN_FORWARD: Command = { forward: 1, strafe: 0, run: true, jump: false, yawDelta: 0, pitchDelta: 0 };
+const IDLE: Command = { ...RUN_FORWARD, forward: 0, run: false };
 
 function walkFor(world: World, seconds: number): World {
   const steps = Math.round(seconds / SIM_DT);
@@ -46,5 +47,15 @@ describe('world', () => {
     w = { ...w, robot: { ...w.robot, position: { x: 0, z: -126 }, yaw: Math.PI / 2 } };
     w = walkFor(w, 30);
     expect(w.robot.position.x).toBeCloseTo(board1.bounds.minX + 3);
+  });
+
+  it('lands on the roof of every board1 building', () => {
+    for (const b of board1.buildings) {
+      let w = createWorld(board1);
+      w = { ...w, robot: { ...w.robot, position: { ...b.center }, y: 15, grounded: false } };
+      for (let i = 0; i < 120; i++) w = stepWorld(w, IDLE, SIM_DT);
+      expect(w.robot.y, `roof at ${b.center.x}, ${b.center.z}`).toBe(b.height);
+      expect(w.robot.grounded).toBe(true);
+    }
   });
 });

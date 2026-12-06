@@ -1,5 +1,5 @@
-import type { Bounds, Rect } from '../boards/types';
-import { resolveCollisions } from './collision';
+import type { Bounds } from '../boards/types';
+import { floorUnder, resolveCollisions, type Solid, wallsAt } from './collision';
 import { clamp, forwardFromYaw, rightFromYaw, type Vec2 } from './math';
 
 /** One tick of player intent. The same shape will later arrive over the network. */
@@ -7,6 +7,7 @@ export interface Command {
   forward: number; // −1…1
   strafe: number; // −1…1, + = right
   run: boolean;
+  jump: boolean; // held; a jump starts only on a fresh press
   yawDelta: number; // radians, + = turn left
   pitchDelta: number; // radians, + = look up
 }
@@ -18,6 +19,16 @@ export interface RobotState {
   pitch: number;
   /** 0…1, advances with distance walked; drives head bob and arm swing. */
   stridePhase: number;
+  /** Height of the feet above the ground (0 = ground, a roof's height when standing on it). */
+  y: number;
+  vy: number;
+  grounded: boolean;
+  /** Whether `jump` was held in the previous step (so holding it does not bounce). */
+  jumpHeld: boolean;
+  /** Falling speed at the last landing, m/s (drives the camera dip). */
+  landingSpeed: number;
+  /** Seconds spent on the floor since the last landing. */
+  sinceLanding: number;
 }
 
 export const ROBOT = {
@@ -30,9 +41,12 @@ export const ROBOT = {
   decel: 25,
   maxPitch: 1.396, // ±80°
   strideLength: 8, // metres per full stride cycle (two steps)
+  gravity: 30,
+  jumpSpeed: Math.sqrt(2 * 30 * 11), // apex about 11 m: every board1 roof (max 10 m) is reachable
+  airControl: 0.3, // share of ground acceleration available in the air
 } as const;
 
-export function stepRobot(state: RobotState, cmd: Command, dt: number, colliders: Rect[], bounds: Bounds): RobotState {
+export function stepRobot(state: RobotState, cmd: Command, dt: number, solids: Solid[], bounds: Bounds): RobotState {
   const yaw = state.yaw + cmd.yawDelta;
   const pitch = clamp(state.pitch + cmd.pitchDelta, -ROBOT.maxPitch, ROBOT.maxPitch);
 
@@ -53,12 +67,14 @@ export function stepRobot(state: RobotState, cmd: Command, dt: number, colliders
   }
 
   // Move current velocity towards the target at a limited rate (mass feel).
+  // In the air: weaker steering, and no braking without input (momentum carries the jump).
   let vx = state.velocity.x;
   let vz = state.velocity.z;
   const dvx = tx - vx;
   const dvz = tz - vz;
   const dvLen = Math.hypot(dvx, dvz);
-  const maxChange = (hasInput ? ROBOT.accel : ROBOT.decel) * dt;
+  const rate = state.grounded ? (hasInput ? ROBOT.accel : ROBOT.decel) : hasInput ? ROBOT.accel * ROBOT.airControl : 0;
+  const maxChange = rate * dt;
   if (dvLen <= maxChange) {
     vx = tx;
     vz = tz;
@@ -68,7 +84,7 @@ export function stepRobot(state: RobotState, cmd: Command, dt: number, colliders
   }
 
   const moved = { x: state.position.x + vx * dt, z: state.position.z + vz * dt };
-  const { pos, normals } = resolveCollisions(moved, ROBOT.radius, colliders, bounds);
+  const { pos, normals } = resolveCollisions(moved, ROBOT.radius, wallsAt(solids, state.y), bounds);
 
   // Slide: drop the part of the velocity that points into what we hit.
   for (const n of normals) {
@@ -79,8 +95,43 @@ export function stepRobot(state: RobotState, cmd: Command, dt: number, colliders
     }
   }
 
-  const travelled = Math.hypot(pos.x - state.position.x, pos.z - state.position.z);
+  // Vertical: jump from the floor, fall when the floor is lower than the feet, land on the floor.
+  let { y, vy, grounded, landingSpeed, sinceLanding } = state;
+  const floor = floorUnder(pos, y, solids, ROBOT.radius);
+  if (grounded && cmd.jump && !state.jumpHeld) {
+    vy = ROBOT.jumpSpeed;
+    grounded = false;
+  } else if (grounded && floor < y) {
+    grounded = false; // walked off a roof
+  }
+  if (!grounded) {
+    vy -= ROBOT.gravity * dt;
+    y += vy * dt;
+    if (y <= floor) {
+      y = floor;
+      landingSpeed = -vy;
+      vy = 0;
+      grounded = true;
+      sinceLanding = 0;
+    }
+  } else {
+    sinceLanding += dt;
+  }
+
+  const travelled = grounded ? Math.hypot(pos.x - state.position.x, pos.z - state.position.z) : 0;
   const stridePhase = (state.stridePhase + travelled / ROBOT.strideLength) % 1;
 
-  return { position: pos, velocity: { x: vx, z: vz }, yaw, pitch, stridePhase };
+  return {
+    position: pos,
+    velocity: { x: vx, z: vz },
+    yaw,
+    pitch,
+    stridePhase,
+    y,
+    vy,
+    grounded,
+    jumpHeld: cmd.jump,
+    landingSpeed,
+    sinceLanding,
+  };
 }

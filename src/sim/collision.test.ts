@@ -85,6 +85,12 @@ describe('height-aware queries', () => {
     expect(floorUnder({ x: 0, z: 0 }, 10, [low, mid])).toBe(6);
   });
 
+  it('with a radius, any overlap of the circle counts as support', () => {
+    expect(floorUnder({ x: 12, z: 0 }, 9, [tall], 3)).toBe(8);
+    expect(floorUnder({ x: 13, z: 0 }, 9, [tall], 3)).toBe(0);
+    expect(floorUnder({ x: 12, z: 0 }, 9, [tall])).toBe(0);
+  });
+
   it('respects building rotation', () => {
     const turned: Solid = { ...tall, rotation: Math.PI / 4 };
     // Corner of the unrotated square lies outside the rotated one.

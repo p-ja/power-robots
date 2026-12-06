@@ -1,9 +1,11 @@
-import type { BoardData, Rect } from '../boards/types';
+import type { BoardData } from '../boards/types';
+import type { Solid } from './collision';
 import { type Command, type RobotState, stepRobot } from './robot';
 
 export interface World {
   board: BoardData;
-  colliders: Rect[];
+  /** Buildings: walls below their roofs, floors on top. */
+  colliders: Solid[];
   robot: RobotState;
   /** Seconds of simulated time. */
   time: number;
@@ -19,6 +21,12 @@ export function createWorld(board: BoardData): World {
       yaw: board.robotStart.yaw,
       pitch: 0,
       stridePhase: 0,
+      y: 0,
+      vy: 0,
+      grounded: true,
+      jumpHeld: false,
+      landingSpeed: 0,
+      sinceLanding: 10,
     },
     time: 0,
   };

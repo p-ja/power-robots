@@ -25,13 +25,19 @@ export function wallsAt(solids: Solid[], feetY: number): Solid[] {
   return solids.filter((b) => b.height > feetY + STEP_EPS);
 }
 
-/** Height of the highest roof under the point that is not above the feet; 0 = the ground. */
-export function floorUnder(pos: Vec2, feetY: number, solids: Solid[]): number {
+/**
+ * Height of the highest roof that is not above the feet and that a circle of `radius` around `pos`
+ * overlaps (radius 0 = just the point); 0 = the ground.
+ */
+export function floorUnder(pos: Vec2, feetY: number, solids: Solid[], radius = 0): number {
   let floor = 0;
   for (const b of solids) {
     if (b.height > feetY + STEP_EPS || b.height <= floor) continue;
     const l = toLocal(pos, b);
-    if (Math.abs(l.x) <= b.width / 2 && Math.abs(l.z) <= b.depth / 2) floor = b.height;
+    const ex = Math.abs(l.x) - b.width / 2;
+    const ez = Math.abs(l.z) - b.depth / 2;
+    const inside = ex <= 0 && ez <= 0;
+    if (inside || Math.hypot(Math.max(ex, 0), Math.max(ez, 0)) < radius) floor = b.height;
   }
   return floor;
 }
