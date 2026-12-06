@@ -31,6 +31,7 @@ export class Controls {
         if (!e.repeat) this.onToggleView();
         return;
       }
+      if (e.code === 'Space') e.preventDefault(); // no page scroll / button press
       this.keys.press(e.code);
     });
     window.addEventListener('keyup', (e) => this.keys.release(e.code));

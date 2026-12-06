@@ -20,6 +20,10 @@ describe('commandFromKeys', () => {
     expect(commandFromKeys(keys('ShiftRight'), 0, 0).run).toBe(true);
     expect(commandFromKeys(keys(), 0, 0).run).toBe(false);
   });
+  it('Space sets jump', () => {
+    expect(commandFromKeys(keys('Space'), 0, 0).jump).toBe(true);
+    expect(commandFromKeys(keys(), 0, 0).jump).toBe(false);
+  });
   it('mouse right turns right (negative yawDelta)', () =>
     expect(commandFromKeys(new KeyState(), 100, 0).yawDelta).toBeCloseTo(-0.25));
   it('mouse up looks up (positive pitchDelta)', () =>
