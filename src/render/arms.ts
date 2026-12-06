@@ -44,12 +44,16 @@ export function createArms(): { group: THREE.Group; update(robot: RobotState, sp
   return {
     group,
     update(robot, speed01) {
+      // In the air the arms rise and stop swinging.
+      const swing = robot.grounded ? speed01 : 0;
+      const lift = robot.grounded ? 0 : 1;
       const s = Math.sin(robot.stridePhase * Math.PI * 2);
-      const amp = 0.18 * speed01;
-      left.position.z = base.z + s * 0.6 * speed01;
-      right.position.z = base.z - s * 0.6 * speed01;
-      left.rotation.x = 0.12 + s * amp;
-      right.rotation.x = 0.12 - s * amp;
+      const amp = 0.18 * swing;
+      left.position.z = base.z + s * 0.6 * swing;
+      right.position.z = base.z - s * 0.6 * swing;
+      left.position.y = right.position.y = base.y + 0.4 * lift;
+      left.rotation.x = 0.12 + 0.35 * lift + s * amp;
+      right.rotation.x = 0.12 + 0.35 * lift - s * amp;
     },
   };
 }
@@ -60,7 +64,7 @@ export function createArms(): { group: THREE.Group; update(robot: RobotState, sp
  */
 export function createRobotBody(): {
   group: THREE.Group;
-  update(x: number, z: number, yaw: number, topView: boolean): void;
+  update(x: number, y: number, z: number, yaw: number, topView: boolean): void;
 } {
   const group = new THREE.Group();
   const materials: THREE.MeshStandardMaterial[] = [];
@@ -83,8 +87,8 @@ export function createRobotBody(): {
 
   return {
     group,
-    update(x, z, yaw, topView) {
-      group.position.set(x, 0, z);
+    update(x, y, z, yaw, topView) {
+      group.position.set(x, y, z);
       group.rotation.y = yaw;
       for (const m of materials) {
         m.colorWrite = topView;

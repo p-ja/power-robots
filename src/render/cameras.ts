@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import type { Bounds } from '../boards/types';
 import { clamp, rightFromYaw } from '../sim/math';
+import { SIM_DT } from '../sim/loop';
 import { ROBOT, type RobotState } from '../sim/robot';
 
 const TOP_MARGIN = 20;
 const BOB_VERTICAL = { walk: 0.35, run: 0.6 };
 const BOB_SIDE = { walk: 0.15, run: 0.25 };
+/** Camera dip after a landing: depth per m/s of falling speed, its cap (m) and how long it lasts (s). */
+const LANDING_DIP = { perSpeed: 0.1, max: 2.5, duration: 0.35 };
 
 /** Owns the first-person and top-down cameras and which one is active. */
 export class CameraRig {
@@ -48,11 +51,12 @@ export class CameraRig {
   updateFpp(prev: RobotState, curr: RobotState, alpha: number, look = { yaw: 0, pitch: 0 }): void {
     const x = prev.position.x + (curr.position.x - prev.position.x) * alpha;
     const z = prev.position.z + (curr.position.z - prev.position.z) * alpha;
+    const feet = prev.y + (curr.y - prev.y) * alpha;
     const yaw = curr.yaw + look.yaw;
     const pitch = clamp(curr.pitch + look.pitch, -ROBOT.maxPitch, ROBOT.maxPitch);
 
     const speed = Math.hypot(curr.velocity.x, curr.velocity.z);
-    const fadeIn = clamp(speed / ROBOT.walkSpeed, 0, 1);
+    const fadeIn = curr.grounded ? clamp(speed / ROBOT.walkSpeed, 0, 1) : 0;
     const runMix = clamp((speed - ROBOT.walkSpeed) / (ROBOT.runSpeed - ROBOT.walkSpeed), 0, 1);
     const ampV = fadeIn * (BOB_VERTICAL.walk + (BOB_VERTICAL.run - BOB_VERTICAL.walk) * runMix);
     const ampH = fadeIn * (BOB_SIDE.walk + (BOB_SIDE.run - BOB_SIDE.walk) * runMix);
@@ -62,7 +66,7 @@ export class CameraRig {
 
     this.fpp.position.set(
       x + right.x * side,
-      ROBOT.eyeHeight + ampV * Math.abs(Math.sin(phase)),
+      feet + ROBOT.eyeHeight + ampV * Math.abs(Math.sin(phase)) - landingDip(curr, alpha),
       z + right.z * side,
     );
     this.fpp.rotation.set(pitch, yaw, 0);
@@ -81,4 +85,13 @@ export class CameraRig {
     Object.assign(this.top, { left: -halfW, right: halfW, top: halfH, bottom: -halfH });
     this.top.updateProjectionMatrix();
   }
+}
+
+/** How far the eyes sink right after a landing; computed from state, so no landing is missed between frames. */
+function landingDip(robot: RobotState, alpha: number): number {
+  if (!robot.grounded) return 0;
+  const t = robot.sinceLanding + alpha * SIM_DT;
+  if (t >= LANDING_DIP.duration) return 0;
+  const depth = Math.min(LANDING_DIP.max, robot.landingSpeed * LANDING_DIP.perSpeed);
+  return depth * Math.sin((Math.PI * t) / LANDING_DIP.duration);
 }

@@ -34,9 +34,10 @@ lub zejść. Ma być czuć, że robot jest wielki i ciężki. Wybrana wersja: **
 - **Kolizje z budynkiem (koło robota vs prostokąt budynku, jak dziś) zależą od wysokości:**
   - stopy niżej niż dach → budynek to ściana (jak dziś, ślizganie się po ścianie zostaje);
   - stopy na wysokości dachu lub wyżej → budynek nie blokuje.
-- **Podłoże:** najwyższy dach budynku, nad którym jest **środek** robota i którego dach jest
-  nie wyżej niż stopy; inaczej ziemia (0). Robot spada, gdy podłoże jest niżej niż stopy, i ląduje, gdy je osiąga.
-- **Zejście z dachu:** gdy środek robota opuści dach, robot spada; ściana budynku odpycha go na zewnątrz.
+- **Podłoże:** najwyższy dach budynku, na który **zachodzi koło robota** (promień 3 m) i którego dach jest
+  nie wyżej niż stopy; inaczej ziemia (0). (Zmiana przy wdrożeniu: przy regule „środek nad dachem”
+  ściana odpychała robota o ~3 m w jednym kroku przy schodzeniu z dachu.) Robot spada, gdy podłoże jest niżej niż stopy, i ląduje, gdy je osiąga.
+- **Zejście z dachu:** gdy koło robota całkiem opuści dach, robot spada obok budynku.
 - **Kamera FPP:** oczy = `y + eyeHeight`, interpolowane jak pozycja. Kołysanie kroku tylko na podłożu.
   Przy lądowaniu krótkie ugięcie kamery w dół, tym większe, im szybszy upadek.
 - **Ramiona w kadrze:** podczas lotu lekko uniesione (detal; jeśli wyjdzie źle — pomijamy).

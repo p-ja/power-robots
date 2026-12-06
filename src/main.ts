@@ -8,6 +8,7 @@ import { buildFields } from './render/fields';
 import { createScene } from './render/scene';
 import { createHelicopter } from './render/helicopter';
 import { helicopterPose } from './sim/helicopter';
+import { floorUnder } from './sim/collision';
 import { FixedStepLoop, SIM_DT } from './sim/loop';
 import { ROBOT } from './sim/robot';
 import { createWorld, stepWorld } from './sim/world';
@@ -56,6 +57,7 @@ renderer.setAnimationLoop((now: number) => {
   arms.group.visible = !rig.isTopView;
   body.update(
     prevRobot.position.x + (r.position.x - prevRobot.position.x) * alpha,
+    prevRobot.y + (r.y - prevRobot.y) * alpha,
     prevRobot.position.z + (r.position.z - prevRobot.position.z) * alpha,
     r.yaw,
     rig.isTopView,
@@ -75,8 +77,14 @@ if (import.meta.env.DEV) {
       rig,
       controls,
       getWorld: () => world,
+      /** Puts the robot at (x, z), standing on whatever roof is there. */
       teleport(x: number, z: number, yaw: number, pitch = 0) {
-        world = { ...world, robot: { ...world.robot, position: { x, z }, velocity: { x: 0, z: 0 }, yaw, pitch } };
+        const position = { x, z };
+        const y = floorUnder(position, Infinity, world.colliders, ROBOT.radius);
+        world = {
+          ...world,
+          robot: { ...world.robot, position, velocity: { x: 0, z: 0 }, yaw, pitch, y, vy: 0, grounded: true },
+        };
         prevRobot = world.robot;
       },
     },

@@ -65,6 +65,7 @@ Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `ro
 - W trybie dev jest `window.__game` (`rig`, `controls`, `getWorld()`, `teleport(x, z, yaw, pitch)`):
   np. `__game.teleport(-150, -20, Math.PI / 2)` stawia robota przed plażą, a
   `__game.controls.keys.press('KeyW')` symuluje chodzenie (pointer lock nie jest potrzebny).
+  `keys.press('Space')` to skok; `teleport` nad budynkiem stawia robota na dachu.
 
 ## Język
 
