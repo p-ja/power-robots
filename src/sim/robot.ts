@@ -27,7 +27,7 @@ export interface RobotState {
   jumpHeld: boolean;
   /** Falling speed at the last landing, m/s (drives the camera dip). */
   landingSpeed: number;
-  /** Seconds spent on the floor since the last landing. */
+  /** Seconds since the last landing (keeps counting in the air, so the camera dip ends smoothly). */
   sinceLanding: number;
 }
 
@@ -113,6 +113,8 @@ export function stepRobot(state: RobotState, cmd: Command, dt: number, solids: S
       vy = 0;
       grounded = true;
       sinceLanding = 0;
+    } else {
+      sinceLanding += dt;
     }
   } else {
     sinceLanding += dt;

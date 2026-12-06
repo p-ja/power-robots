@@ -89,7 +89,6 @@ export class CameraRig {
 
 /** How far the eyes sink right after a landing; computed from state, so no landing is missed between frames. */
 function landingDip(robot: RobotState, alpha: number): number {
-  if (!robot.grounded) return 0;
   const t = robot.sinceLanding + alpha * SIM_DT;
   if (t >= LANDING_DIP.duration) return 0;
   const depth = Math.min(LANDING_DIP.max, robot.landingSpeed * LANDING_DIP.perSpeed);

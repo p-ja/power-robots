@@ -167,6 +167,13 @@ describe('jumping', () => {
     expect(pushOutOfRect(end.position, ROBOT.radius - 1e-6, house)).toBeNull();
   });
 
+  it('time since landing keeps counting in the air (camera dip ends smoothly on a quick re-jump)', () => {
+    const justLanded = { ...start(), sinceLanding: 0.1, landingSpeed: 20 };
+    const s = run(justLanded, { jump: true }, 0.1);
+    expect(s.grounded).toBe(false);
+    expect(s.sinceLanding).toBeCloseTo(0.2, 5);
+  });
+
   it('stride does not advance in the air', () => {
     const air = { ...start(), y: 20, grounded: false, velocity: { x: 0, z: -8 } };
     expect(stepRobot(air, idle, SIM_DT, [], wide).stridePhase).toBe(0);
