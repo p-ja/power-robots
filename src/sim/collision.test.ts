@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Bounds, Rect } from '../boards/types';
-import { pushOutOfRect, resolveCollisions } from './collision';
+import { floorUnder, pushOutOfRect, resolveCollisions, type Solid, wallsAt } from './collision';
 
 const box: Rect = { center: { x: 0, z: 0 }, width: 10, depth: 10 };
 const wide: Bounds = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
@@ -60,5 +60,35 @@ describe('resolveCollisions', () => {
 
   it('returns no normals when nothing is hit', () => {
     expect(resolveCollisions({ x: 50, z: 50 }, 3, [box], wide).normals).toEqual([]);
+  });
+});
+
+describe('height-aware queries', () => {
+  const tall: Solid = { center: { x: 0, z: 0 }, width: 20, depth: 20, height: 8 };
+
+  it('a building is a wall only while the feet are below its roof', () => {
+    expect(wallsAt([tall], 0)).toEqual([tall]);
+    expect(wallsAt([tall], 7.9)).toEqual([tall]);
+    expect(wallsAt([tall], 8)).toEqual([]);
+    expect(wallsAt([tall], 9)).toEqual([]);
+  });
+
+  it('floor is the roof under the centre when the feet are at or above it', () => {
+    expect(floorUnder({ x: 0, z: 0 }, 9, [tall])).toBe(8);
+    expect(floorUnder({ x: 0, z: 0 }, 5, [tall])).toBe(0);
+    expect(floorUnder({ x: 30, z: 0 }, 9, [tall])).toBe(0);
+  });
+
+  it('picks the highest reachable roof of overlapping buildings', () => {
+    const low: Solid = { ...tall, height: 4 };
+    const mid: Solid = { ...tall, height: 6 };
+    expect(floorUnder({ x: 0, z: 0 }, 10, [low, mid])).toBe(6);
+  });
+
+  it('respects building rotation', () => {
+    const turned: Solid = { ...tall, rotation: Math.PI / 4 };
+    // Corner of the unrotated square lies outside the rotated one.
+    expect(floorUnder({ x: 9, z: 9 }, 10, [turned])).toBe(0);
+    expect(floorUnder({ x: 9, z: 9 }, 10, [tall])).toBe(8);
   });
 });

@@ -3,6 +3,39 @@ import type { Vec2 } from './math';
 
 const MAX_ITERATIONS = 4;
 
+/** A footprint with a flat roof: a wall below the roof, a floor on top of it. */
+export interface Solid extends Rect {
+  height: number;
+}
+
+/** Feet this close to a roof (or above it) count as standing on it. */
+export const STEP_EPS = 0.01;
+
+/** World → rect-local (inverse of the Three.js Y rotation). */
+function toLocal(pos: Vec2, rect: Rect): Vec2 {
+  const c = Math.cos(rect.rotation ?? 0);
+  const s = Math.sin(rect.rotation ?? 0);
+  const dx = pos.x - rect.center.x;
+  const dz = pos.z - rect.center.z;
+  return { x: dx * c - dz * s, z: dx * s + dz * c };
+}
+
+/** Solids whose roof is above the feet; only these block horizontal movement. */
+export function wallsAt(solids: Solid[], feetY: number): Solid[] {
+  return solids.filter((b) => b.height > feetY + STEP_EPS);
+}
+
+/** Height of the highest roof under the point that is not above the feet; 0 = the ground. */
+export function floorUnder(pos: Vec2, feetY: number, solids: Solid[]): number {
+  let floor = 0;
+  for (const b of solids) {
+    if (b.height > feetY + STEP_EPS || b.height <= floor) continue;
+    const l = toLocal(pos, b);
+    if (Math.abs(l.x) <= b.width / 2 && Math.abs(l.z) <= b.depth / 2) floor = b.height;
+  }
+  return floor;
+}
+
 /**
  * Shortest push that moves a circle out of a (possibly rotated) rectangle,
  * or null when they do not overlap. Touching counts as not overlapping.
@@ -10,11 +43,7 @@ const MAX_ITERATIONS = 4;
 export function pushOutOfRect(pos: Vec2, radius: number, rect: Rect): Vec2 | null {
   const c = Math.cos(rect.rotation ?? 0);
   const s = Math.sin(rect.rotation ?? 0);
-  const dx = pos.x - rect.center.x;
-  const dz = pos.z - rect.center.z;
-  // World → rect-local (inverse of the Three.js Y rotation).
-  const lx = dx * c - dz * s;
-  const lz = dx * s + dz * c;
+  const { x: lx, z: lz } = toLocal(pos, rect);
   const hx = rect.width / 2;
   const hz = rect.depth / 2;
 
