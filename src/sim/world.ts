@@ -1,5 +1,6 @@
 import type { BoardData } from '../boards/types';
 import type { Solid } from './collision';
+import { buildLanes, type LaneGraph } from './lanes';
 import { type Command, ROBOT, type RobotState, stepRobot } from './robot';
 import { createVehicles, stepVehicles, type VehicleState } from './vehicles';
 
@@ -7,6 +8,8 @@ export interface World {
   board: BoardData;
   /** Buildings: walls below their roofs, floors on top. */
   colliders: Solid[];
+  /** Lanes vehicles drive on, derived from the board. */
+  lanes: LaneGraph;
   robot: RobotState;
   /** One per `board.vehicles`, same order. */
   vehicles: VehicleState[];
@@ -15,9 +18,11 @@ export interface World {
 }
 
 export function createWorld(board: BoardData): World {
+  const lanes = buildLanes(board);
   return {
     board,
     colliders: board.buildings,
+    lanes,
     robot: {
       position: { ...board.robotStart.position },
       velocity: { x: 0, z: 0 },
@@ -31,7 +36,7 @@ export function createWorld(board: BoardData): World {
       landingSpeed: 0,
       sinceLanding: 10,
     },
-    vehicles: createVehicles(board),
+    vehicles: createVehicles(board, lanes),
     time: 0,
   };
 }
@@ -40,5 +45,5 @@ export function stepWorld(world: World, cmd: Command, dt: number): World {
   const time = world.time + dt;
   const robot = stepRobot(world.robot, cmd, dt, world.colliders, world.board.bounds);
   const actors = [{ position: robot.position, y: robot.y, radius: ROBOT.radius }];
-  return { ...world, time, robot, vehicles: stepVehicles(world.vehicles, world.board, actors, time) };
+  return { ...world, time, robot, vehicles: stepVehicles(world.vehicles, world.board, world.lanes, actors, time) };
 }

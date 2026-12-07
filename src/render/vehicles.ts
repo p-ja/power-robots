@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CAR } from '../boards/parking';
 import type { BoardData, Vehicle } from '../boards/types';
-import { vehicleVisibility, type VehicleState } from '../sim/vehicles';
+import { vehicleShown, vehicleVisibility, type VehicleState } from '../sim/vehicles';
 import { debrisPose, debrisSeed, type HalfSize, type PartPose } from './debris';
 
 const GLASS = '#e9f4ff';
@@ -43,9 +43,11 @@ export function createVehicleModels(board: BoardData): {
     update(states, time) {
       models.forEach((m, i) => {
         const s = states[i];
-        const opacity = vehicleVisibility(s, time);
-        m.group.visible = opacity > 0;
+        m.group.visible = vehicleShown(s, time);
         if (!m.group.visible) return;
+        const opacity = vehicleVisibility(s, time);
+        m.group.position.set(s.pose.position.x, 0, s.pose.position.z);
+        m.group.rotation.y = s.pose.rotation;
         for (const mat of m.materials) {
           const fading = opacity < 1;
           if (mat.transparent !== fading) {

@@ -1,15 +1,44 @@
 import { VEHICLE_SIZE, vehicleRect } from '../boards/parking';
 import type { BoardData } from '../boards/types';
 import { pushOutOfRect } from './collision';
+import { type LaneGraph, locate } from './lanes';
 import type { Vec2 } from './math';
 
 export type VehicleStatus = 'intact' | 'wrecked';
 
-/** One per board vehicle, same order. A wrecked vehicle does not move (once vehicles drive). */
+export interface VehiclePose {
+  position: Vec2;
+  /** Yaw, Three.js convention (0 faces −z). */
+  rotation: number;
+}
+
+/** How a vehicle that drives is getting on; parked vehicles have none. */
+export interface Drive {
+  lane: number;
+  /** Distance of the vehicle's centre along `lane` (m). */
+  s: number;
+  speed: number;
+  /** Lane before `lane` (the rear axle may still be on it). */
+  prev: number | null;
+  /** Planned lanes after `lane`. */
+  route: number[];
+  /** Road the vehicle entered the roundabout from. */
+  fromRoad: number | null;
+  /** Road it means to leave the roundabout by. */
+  targetRoad: number | null;
+  /** Left the board; waiting to come back on. */
+  away: boolean;
+  /** Random state for route choices. */
+  rng: number;
+}
+
+/** One per board vehicle, same order. A wrecked vehicle does not move. */
 export interface VehicleState {
   status: VehicleStatus;
   /** Simulation time of the last change (wrecked or respawned); −∞ = intact since the start. */
   changedAt: number;
+  pose: VehiclePose;
+  drive: Drive | null;
 }
 
 /** Seconds after wrecking: the wreck lies still until `rest`, fades out over `fade`, may respawn from `respawn`. */
@@ -26,20 +55,54 @@ export interface Actor {
   radius: number;
 }
 
-export function createVehicles(board: BoardData): VehicleState[] {
-  return board.vehicles.map(() => ({ status: 'intact', changedAt: -Infinity }));
+export function createVehicles(board: BoardData, lanes: LaneGraph): VehicleState[] {
+  return board.vehicles.map((v, i) => ({
+    status: 'intact',
+    changedAt: -Infinity,
+    pose: { position: v.position, rotation: v.rotation },
+    drive: initialDrive(board, lanes, i),
+  }));
+}
+
+/** Driving state of a vehicle at its start spot: standing, on the lane it stands on; null if parked. */
+export function initialDrive(board: BoardData, lanes: LaneGraph, index: number): Drive | null {
+  const v = board.vehicles[index];
+  const at = locate(lanes, v.position, v.rotation);
+  if (!at) return null;
+  return {
+    lane: at.lane,
+    s: at.s,
+    speed: 0,
+    prev: null,
+    route: [],
+    fromRoad: null,
+    targetRoad: null,
+    away: false,
+    rng: Math.imul(index + 1, 0x9e3779b1) >>> 0,
+  };
+}
+
+/** On the board and not yet faded out: it can be seen, hit and driven into. */
+export function vehicleShown(s: VehicleState, time: number): boolean {
+  return !s.drive?.away && vehicleVisibility(s, time) > 0;
 }
 
 /** Wrecks one vehicle (stomp now; shots later). A wreck stays as it is: the same array comes back. */
 export function wreckVehicle(states: VehicleState[], index: number, time: number): VehicleState[] {
   if (states[index].status === 'wrecked') return states;
   const next = states.slice();
-  next[index] = { status: 'wrecked', changedAt: time };
+  next[index] = { ...states[index], status: 'wrecked', changedAt: time };
   return next;
 }
 
 /** Respawns wrecks whose time is up and whose spot is clear, then wrecks vehicles under an actor's feet. */
-export function stepVehicles(states: VehicleState[], board: BoardData, actors: Actor[], time: number): VehicleState[] {
+export function stepVehicles(
+  states: VehicleState[],
+  board: BoardData,
+  lanes: LaneGraph,
+  actors: Actor[],
+  time: number,
+): VehicleState[] {
   let next = states;
   board.vehicles.forEach((v, i) => {
     const s = next[i];
@@ -49,12 +112,18 @@ export function stepVehicles(states: VehicleState[], board: BoardData, actors: A
       );
       if (time - s.changedAt >= VEHICLE_TIMES.respawn && clear) {
         if (next === states) next = states.slice();
-        next[i] = { status: 'intact', changedAt: time };
+        next[i] = {
+          status: 'intact',
+          changedAt: time,
+          pose: { position: v.position, rotation: v.rotation },
+          drive: initialDrive(board, lanes, i),
+        };
       }
       return;
     }
+    if (s.drive?.away) return;
     const height = VEHICLE_SIZE[v.kind].height;
-    const rect = vehicleRect(v);
+    const rect = vehicleRect({ ...v, ...s.pose });
     if (actors.some((a) => a.y < height && pushOutOfRect(a.position, a.radius, rect) !== null)) {
       next = wreckVehicle(next, i, time);
     }
