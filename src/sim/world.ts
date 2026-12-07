@@ -2,6 +2,7 @@ import type { BoardData } from '../boards/types';
 import type { Solid } from './collision';
 import { buildLanes, type LaneGraph } from './lanes';
 import { type Command, ROBOT, type RobotState, stepRobot } from './robot';
+import { stepTraffic } from './traffic';
 import { createVehicles, stepVehicles, type VehicleState } from './vehicles';
 
 export interface World {
@@ -45,5 +46,11 @@ export function stepWorld(world: World, cmd: Command, dt: number): World {
   const time = world.time + dt;
   const robot = stepRobot(world.robot, cmd, dt, world.colliders, world.board.bounds);
   const actors = [{ position: robot.position, y: robot.y, radius: ROBOT.radius }];
-  return { ...world, time, robot, vehicles: stepVehicles(world.vehicles, world.board, world.lanes, actors, time) };
+  return { ...world, time, robot, vehicles: stepVehicles(
+      stepTraffic(world.vehicles, world.board, world.lanes, actors, time, dt),
+      world.board,
+      world.lanes,
+      actors,
+      time,
+    ) };
 }
