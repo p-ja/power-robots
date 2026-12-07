@@ -22,6 +22,12 @@ describe('world', () => {
     expect(w.time).toBe(0);
   });
 
+  it('creates every board1 vehicle intact', () => {
+    const w = createWorld(board1);
+    expect(w.vehicles).toHaveLength(board1.vehicles.length);
+    expect(w.vehicles.every((v) => v.status === 'intact')).toBe(true);
+  });
+
   it('advances time', () => {
     const w = stepWorld(createWorld(board1), RUN_FORWARD, SIM_DT);
     expect(w.time).toBeCloseTo(SIM_DT);

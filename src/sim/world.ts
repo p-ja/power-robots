@@ -1,12 +1,15 @@
 import type { BoardData } from '../boards/types';
 import type { Solid } from './collision';
-import { type Command, type RobotState, stepRobot } from './robot';
+import { type Command, ROBOT, type RobotState, stepRobot } from './robot';
+import { createVehicles, stepVehicles, type VehicleState } from './vehicles';
 
 export interface World {
   board: BoardData;
   /** Buildings: walls below their roofs, floors on top. */
   colliders: Solid[];
   robot: RobotState;
+  /** One per `board.vehicles`, same order. */
+  vehicles: VehicleState[];
   /** Seconds of simulated time. */
   time: number;
 }
@@ -28,14 +31,14 @@ export function createWorld(board: BoardData): World {
       landingSpeed: 0,
       sinceLanding: 10,
     },
+    vehicles: createVehicles(board),
     time: 0,
   };
 }
 
 export function stepWorld(world: World, cmd: Command, dt: number): World {
-  return {
-    ...world,
-    time: world.time + dt,
-    robot: stepRobot(world.robot, cmd, dt, world.colliders, world.board.bounds),
-  };
+  const time = world.time + dt;
+  const robot = stepRobot(world.robot, cmd, dt, world.colliders, world.board.bounds);
+  const actors = [{ position: robot.position, y: robot.y, radius: ROBOT.radius }];
+  return { ...world, time, robot, vehicles: stepVehicles(world.vehicles, world.board, actors, time) };
 }
