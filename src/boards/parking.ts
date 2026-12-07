@@ -1,12 +1,26 @@
 import type { Vec2 } from '../sim/math';
-import type { ParkingLot, Rect } from './types';
+import type { ParkingLot, Rect, Vehicle, VehicleKind } from './types';
 
 /**
  * Ground footprint of a toy car (wheels included), metres. Cars are ~1.35× real size so they read
  * well next to the 12 m robot, yet stay small enough for the robot to feel huge.
  * Board data (stalls, lanes) and the car model are both sized from this.
  */
-export const CAR = { length: 6.1, width: 3.25 } as const;
+export const CAR = { length: 6.1, width: 3.25, height: 2.9 } as const;
+
+/** Toy truck: twice a car's length, fits one 5 m lane, still well below the 12 m robot. */
+export const TRUCK = { length: 12, width: 3.6, height: 5 } as const;
+
+export const VEHICLE_SIZE: Record<VehicleKind, { length: number; width: number; height: number }> = {
+  car: CAR,
+  truck: TRUCK,
+};
+
+/** Ground footprint of a vehicle (length along local z). */
+export function vehicleRect(v: Vehicle): Rect {
+  const size = VEHICLE_SIZE[v.kind];
+  return { center: v.position, width: size.width, depth: size.length, rotation: v.rotation };
+}
 
 export interface ParkingLayout {
   /** Rows run along local x (true) or local z (false) — whichever side of the lot is longer. */

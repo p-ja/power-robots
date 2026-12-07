@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { BoardData, Building, Decoration, YieldMarking } from '../boards/types';
-import { CAR } from '../boards/parking';
+import { CAR, TRUCK } from '../boards/parking';
 import { mat } from './board';
 
 const LINE_Y = 0.09;
@@ -16,6 +16,13 @@ export function buildDetails(board: BoardData): THREE.Group {
     if (b.use === 'school') g.add(buildSchoolEntrance(b));
   }
   for (const d of board.decorations) g.add(buildDecoration(d));
+  for (const v of board.vehicles) {
+    const m = carModel(v.color);
+    if (v.kind === 'truck') m.scale.multiplyScalar(TRUCK.length / CAR.length);
+    m.position.set(v.position.x, 0, v.position.z);
+    m.rotation.y = v.rotation;
+    g.add(shadowed(m));
+  }
   return g;
 }
 
@@ -129,8 +136,6 @@ function decorationModel(d: Decoration): THREE.Group {
   switch (d.kind) {
     case 'umbrella':
       return umbrella(d.color ?? '#ff5a5a');
-    case 'car':
-      return carModel(d.color ?? '#ff4d4d');
     case 'lamp':
       return lamp();
     case 'bench':

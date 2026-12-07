@@ -71,7 +71,6 @@ export interface Driveway {
 
 export type DecorationKind =
   | 'umbrella'
-  | 'car'
   | 'lamp'
   | 'bench'
   | 'bin'
@@ -85,6 +84,16 @@ export interface Decoration {
   position: Vec2;
   rotation: number;
   color?: string;
+}
+
+export type VehicleKind = 'car' | 'truck';
+
+/** A vehicle that can be wrecked; it respawns at this spot. Length runs along local z, nose to local −z. */
+export interface Vehicle {
+  kind: VehicleKind;
+  position: Vec2;
+  rotation: number;
+  color: string;
 }
 
 /** Elliptic loop: position = center + (radiusX·cos θ, radiusZ·sin θ), θ = phase + 2π·t/period. */
@@ -115,6 +124,7 @@ export interface BoardData {
   buildings: Building[];
   fields: SportsField[];
   decorations: Decoration[];
+  vehicles: Vehicle[];
   robotStart: { position: Vec2; yaw: number };
   helicopterRoute: HelicopterRoute;
 }

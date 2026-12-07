@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { board1 } from './board1';
-import { CAR, parkingLayout, stallRect, stalls, stallYaw } from './parking';
+import { CAR, parkingLayout, stallRect, stalls, stallYaw, TRUCK, vehicleRect } from './parking';
 import type { Rect } from './types';
 
 /** Corners of a (possibly rotated) rect. */
@@ -162,6 +162,60 @@ describe('board1', () => {
     });
   });
 
+  describe('vehicles', () => {
+    const overlap = (a: ReturnType<typeof aabb>, b: ReturnType<typeof aabb>) =>
+      a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ;
+
+    it('has at least 3 trucks', () => {
+      expect(board1.vehicles.filter((v) => v.kind === 'truck').length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('no vehicle is taller than the robot', () => {
+      expect(TRUCK.height).toBeLessThan(12);
+      expect(CAR.height).toBeLessThan(TRUCK.height);
+    });
+
+    it('every vehicle lies inside bounds', () => {
+      const { minX, maxX, minZ, maxZ } = board1.bounds;
+      for (const v of board1.vehicles) {
+        const a = aabb(vehicleRect(v));
+        expect(a.minX >= minX && a.maxX <= maxX && a.minZ >= minZ && a.maxZ <= maxZ).toBe(true);
+      }
+    });
+
+    it('no vehicle overlaps a building', () => {
+      for (const v of board1.vehicles) {
+        for (const b of board1.buildings) {
+          expect(overlap(aabb(vehicleRect(v)), aabb(b)), `${v.kind} at ${v.position.x},${v.position.z}`).toBe(false);
+        }
+      }
+    });
+
+    it('vehicles do not overlap each other', () => {
+      const vs = board1.vehicles;
+      for (let i = 0; i < vs.length; i++) {
+        for (let j = i + 1; j < vs.length; j++) {
+          expect(overlap(aabb(vehicleRect(vs[i])), aabb(vehicleRect(vs[j]))), `vehicles ${i} and ${j}`).toBe(false);
+        }
+      }
+    });
+
+    it('every truck stands on a road', () => {
+      const distToSegment = (p: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) => {
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+        return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz);
+      };
+      for (const v of board1.vehicles.filter((v) => v.kind === 'truck')) {
+        const onRoad = board1.paths
+          .filter((p) => p.kind === 'road')
+          .some((r) => r.points.slice(1).some((b, i) => distToSegment(v.position, r.points[i], b) <= r.width / 2));
+        expect(onRoad, `truck at ${v.position.x},${v.position.z}`).toBe(true);
+      }
+    });
+  });
+
   it('buildings do not overlap each other', () => {
     const bs = board1.buildings;
     for (let i = 0; i < bs.length; i++) {
@@ -175,7 +229,7 @@ describe('board1', () => {
   });
 
   describe('proportions (toy cars vs roads, stalls)', () => {
-    const cars = board1.decorations.filter((d) => d.kind === 'car');
+    const cars = board1.vehicles.filter((v) => v.kind === 'car');
     const inLot = (p: { x: number; z: number }) =>
       board1.parkingLots.find((l) => {
         const b = aabb(l);

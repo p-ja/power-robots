@@ -1,6 +1,6 @@
 import { stallCenter, stallYaw } from './parking';
 import type { Vec2 } from '../sim/math';
-import type { BoardData, Building, Decoration, ParkingLot, SportsField, YieldMarking } from './types';
+import type { BoardData, Building, Decoration, ParkingLot, SportsField, Vehicle, YieldMarking } from './types';
 
 // Board 1, transcribed from docs/plansza.jpg (top view, child's drawing).
 // Pixel → metres: x = (px − 565) · 0.4, z = (py − 365) · 0.4. Top of the drawing is −z.
@@ -35,7 +35,7 @@ const umbrellas: Decoration[] = [-100, -72, -44, -16, 12, 40, 68, 100].map((z, i
   color: umbrellaColors[i % umbrellaColors.length],
 }));
 
-const car = (x: number, z: number, rotation: number, color: string): Decoration => ({
+const car = (x: number, z: number, rotation: number, color: string): Vehicle => ({
   kind: 'car',
   position: rect(x, z),
   rotation,
@@ -69,12 +69,12 @@ function entryLaneYield(roadEnd: Vec2, rotation: number): YieldMarking {
   return { position: rect(roadEnd.x - f.z * lane, roadEnd.z + f.x * lane), rotation, width: ROAD_WIDTH / 2 };
 }
 
-const parked = (lot: ParkingLot, row: 0 | 1, index: number, color: string): Decoration => {
+const parked = (lot: ParkingLot, row: 0 | 1, index: number, color: string): Vehicle => {
   const p = stallCenter(lot, row, index);
   return car(p.x, p.z, stallYaw(lot), color);
 };
 
-const cars: Decoration[] = [
+const cars: Vehicle[] = [
   // Driving west on the road to the right, in the north (right-hand) lane.
   car(68, -52.9, HALF_PI, '#ff4d4d'),
   car(118, -53.4, HALF_PI, '#3d7bff'),
@@ -89,6 +89,20 @@ const cars: Decoration[] = [
   parked(parking2, 1, 4, '#ffc23d'),
   parked(parking2, 1, 9, '#5a6bff'),
   parked(parking2, 1, 13, '#ff8c3d'),
+];
+
+// Trucks in the right-hand lane, facing the way they drive (yaw = atan2(−dx, −dz)).
+const truck = (x: number, z: number, rotation: number, color: string): Vehicle => ({
+  kind: 'truck',
+  position: rect(x, z),
+  rotation,
+  color,
+});
+const trucks: Vehicle[] = [
+  truck(165, -48.6, -HALF_PI, '#2fb8a8'), // east road, heading east
+  truck(-9.9, 60, Math.atan2(7, -136), '#ff7a1a'), // south road, heading south
+  truck(185, -5.5, HALF_PI, '#8a5cff'), // road out of parking 2, heading west
+  truck(-66, -41.5, HALF_PI, '#ffcf1a'), // west road, heading west
 ];
 
 // School yard around the bottom-right building (plaza x 128…212, z 22…130).
@@ -155,7 +169,8 @@ export const board1: BoardData = {
   parkingLots: [parking1, parking2],
   buildings,
   fields: schoolFields,
-  decorations: [...umbrellas, ...cars, ...streetFurniture],
+  decorations: [...umbrellas, ...streetFurniture],
+  vehicles: [...cars, ...trucks],
   robotStart: { position: rect(19, 6), yaw: 0 },
   // Phase chosen so that at t = 0 the helicopter is near (−48, −106), where the drawing shows it.
   helicopterRoute: { center: rect(0, -10), radiusX: 170, radiusZ: 100, altitude: 40, period: 30, phase: -1.856 },
