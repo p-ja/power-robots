@@ -160,4 +160,14 @@ describe('vehicles', () => {
     v = v.map((s, i) => (i === 1 ? { ...s, pose: { ...s.pose, position: { x: spot.x + 40, z: spot.z } } } : s));
     expect(stepVehicles(v, board1, lanes1, robotAt(19, 100), 10)[0].status).toBe('intact');
   });
+
+  it('a truck respawns only when its whole length is free', () => {
+    // Truck 12 faces east (−π/2); a truck parked 11 m behind its spot overlaps a 12 m truck there.
+    const spot = board1.vehicles[12].position;
+    let v = wreckVehicle(createVehicles(board1, lanes1), 12, 0);
+    v = v.map((s, i) =>
+      i === 13 ? { ...s, pose: { position: { x: spot.x - 11, z: spot.z }, rotation: -Math.PI / 2 } } : s,
+    );
+    expect(stepVehicles(v, board1, lanes1, robotAt(19, 100), 10)[12].status).toBe('wrecked');
+  });
 });

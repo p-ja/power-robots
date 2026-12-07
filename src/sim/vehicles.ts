@@ -22,7 +22,7 @@ export interface Drive {
   prev: number | null;
   /** Planned lanes after `lane`. */
   route: number[];
-  /** Road the vehicle entered the roundabout from. */
+  /** Road the vehicle entered the roundabout from; while `away`, the road it left the board by. */
   fromRoad: number | null;
   /** Road it means to leave the roundabout by. */
   targetRoad: number | null;
@@ -47,8 +47,8 @@ export const VEHICLE_TIMES = { rest: 5, fade: 2, respawn: 10 } as const;
 /** A wreck respawns only when no actor is this close (metres) to its spawn spot. */
 export const RESPAWN_CLEARANCE = 30;
 
-/** …and when no other vehicle stands this close (metres) to it. */
-export const RESPAWN_SPOT_CLEARANCE = 10;
+/** …and when every other vehicle is clear of the spot: centres at least half of both lengths plus this apart (m). */
+export const RESPAWN_SPOT_MARGIN = 2;
 
 /** Anything that crushes vehicles by walking over them: the robot today, monsters and other robots later. */
 export interface Actor {
@@ -117,7 +117,8 @@ export function stepVehicles(
         (o, j) =>
           j === i ||
           !vehicleShown(o, time) ||
-          Math.hypot(o.pose.position.x - v.position.x, o.pose.position.z - v.position.z) > RESPAWN_SPOT_CLEARANCE,
+          Math.hypot(o.pose.position.x - v.position.x, o.pose.position.z - v.position.z) >
+            (VEHICLE_SIZE[v.kind].length + VEHICLE_SIZE[board.vehicles[j].kind].length) / 2 + RESPAWN_SPOT_MARGIN,
       );
       if (time - s.changedAt >= VEHICLE_TIMES.respawn && clear && free) {
         if (next === states) next = states.slice();
