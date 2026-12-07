@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { BoardData, Building, Decoration, YieldMarking } from '../boards/types';
-import { CAR, TRUCK } from '../boards/parking';
 import { mat } from './board';
 
 const LINE_Y = 0.09;
@@ -16,13 +15,6 @@ export function buildDetails(board: BoardData): THREE.Group {
     if (b.use === 'school') g.add(buildSchoolEntrance(b));
   }
   for (const d of board.decorations) g.add(buildDecoration(d));
-  for (const v of board.vehicles) {
-    const m = carModel(v.color);
-    if (v.kind === 'truck') m.scale.multiplyScalar(TRUCK.length / CAR.length);
-    m.position.set(v.position.x, 0, v.position.z);
-    m.rotation.y = v.rotation;
-    g.add(shadowed(m));
-  }
   return g;
 }
 
@@ -175,31 +167,6 @@ function umbrella(color: string): THREE.Group {
   const towel = box(1.4, 0.05, 2.6, '#ffffff');
   towel.position.set(1.8, 0.05, 0.6);
   g.add(pole, canopy, tip, towel);
-  return g;
-}
-
-/** Toy car, length along local z; modelled at 4.5 m and scaled up to the CAR footprint. */
-function carModel(color: string): THREE.Group {
-  const g = new THREE.Group();
-  g.scale.setScalar(CAR.length / 4.5);
-  const body = box(2, 1, 4.5, color);
-  body.position.y = 0.8;
-  const cabin = box(1.8, 0.8, 2.4, '#e9f4ff');
-  cabin.position.set(0, 1.7, -0.2);
-  const roof = box(1.85, 0.15, 2.3, color);
-  roof.position.set(0, 2.15, -0.2);
-  g.add(body, cabin, roof);
-  for (const [x, z] of [
-    [-1, -1.5],
-    [1, -1.5],
-    [-1, 1.5],
-    [1, 1.5],
-  ]) {
-    const w = cyl(0.45, 0.45, 0.4, '#2b2b33', 12);
-    w.rotation.z = Math.PI / 2;
-    w.position.set(x, 0.45, z);
-    g.add(w);
-  }
   return g;
 }
 
