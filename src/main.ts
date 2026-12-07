@@ -36,6 +36,7 @@ const sceneFog = scene.fog;
 
 let world = createWorld(board1);
 let prevRobot = world.robot;
+let prevVehicles = world.vehicles;
 const loop = new FixedStepLoop();
 let lastTime = performance.now();
 
@@ -49,12 +50,13 @@ renderer.setAnimationLoop((now: number) => {
   lastTime = now;
   const alpha = loop.advance(frameDt, (dt) => {
     prevRobot = world.robot;
+    prevVehicles = world.vehicles;
     world = stepWorld(world, controls.takeCommand(), dt);
   });
   rig.updateFpp(prevRobot, world.robot, alpha, controls.pendingLook());
   const t = world.time + alpha * SIM_DT;
   helicopter.update(helicopterPose(board1.helicopterRoute, t), t);
-  vehicles.update(world.vehicles, t);
+  vehicles.update(prevVehicles, world.vehicles, alpha, t);
   const r = world.robot;
   const speed01 = Math.min(1, Math.hypot(r.velocity.x, r.velocity.z) / ROBOT.walkSpeed);
   arms.update(r, speed01);
@@ -90,6 +92,7 @@ if (import.meta.env.DEV) {
           robot: { ...world.robot, position, velocity: { x: 0, z: 0 }, yaw, pitch, y, vy: 0, grounded: true },
         };
         prevRobot = world.robot;
+        prevVehicles = world.vehicles;
       },
     },
   });

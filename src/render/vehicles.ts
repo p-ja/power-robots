@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CAR } from '../boards/parking';
 import type { BoardData, Vehicle } from '../boards/types';
 import { vehicleShown, vehicleVisibility, type VehicleState } from '../sim/vehicles';
+import { lerpPose } from './pose';
 import { debrisPose, debrisSeed, type HalfSize, type PartPose } from './debris';
 
 const GLASS = '#e9f4ff';
@@ -26,7 +27,8 @@ interface VehicleModel {
 /** Toy vehicles built from parts that fly apart when wrecked; one model per board vehicle. */
 export function createVehicleModels(board: BoardData): {
   group: THREE.Group;
-  update(states: VehicleState[], time: number): void;
+  /** `prev` and `states`: the last two sim steps; `alpha`: how far between them this frame is. */
+  update(prev: VehicleState[], states: VehicleState[], alpha: number, time: number): void;
 } {
   const group = new THREE.Group();
   group.name = 'vehicles';
@@ -40,14 +42,15 @@ export function createVehicleModels(board: BoardData): {
 
   return {
     group,
-    update(states, time) {
+    update(prev, states, alpha, time) {
       models.forEach((m, i) => {
         const s = states[i];
         m.group.visible = vehicleShown(s, time);
         if (!m.group.visible) return;
         const opacity = vehicleVisibility(s, time);
-        m.group.position.set(s.pose.position.x, 0, s.pose.position.z);
-        m.group.rotation.y = s.pose.rotation;
+        const pose = lerpPose(prev[i].pose, s.pose, alpha);
+        m.group.position.set(pose.position.x, 0, pose.position.z);
+        m.group.rotation.y = pose.rotation;
         for (const mat of m.materials) {
           const fading = opacity < 1;
           if (mat.transparent !== fading) {

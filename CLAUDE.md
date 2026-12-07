@@ -42,11 +42,12 @@ Układ:
   parkingowych — z nich wynikają koperty, pasy i modele pojazdów), `board1.ts` (plansza z rysunku; przeliczenie
   z pikseli `plansza.jpg`: `x = (px − 565) · 0.4`, `z = (py − 365) · 0.4`, góra rysunku = `−z`).
 - `src/sim/` — `loop.ts` (stały krok), `math.ts`, `collision.ts`, `robot.ts` (`Command`, `ROBOT`,
-  `stepRobot`), `world.ts`, `vehicles.ts` (pojazdy: nadepnięcie, wrak, respawn), `helicopter.ts`. Testy `*.test.ts` obok kodu.
+  `stepRobot`), `world.ts`, `vehicles.ts` (pojazdy: nadepnięcie, wrak, respawn), `lanes.ts` (sieć pasów liczona z dróg i ronda),
+  `traffic.ts` (jazda: prędkość z reguł, pierwszeństwo, zjazdy, brzeg planszy), `random.ts` (losowanie z ziarna w stanie), `helicopter.ts`. Testy `*.test.ts` obok kodu.
 - `src/input/` — `keys.ts` (testowalne, bez DOM), `controls.ts` (DOM, pointer lock).
 - `src/render/` — `scene.ts`, `board.ts`, `details.ts` (detale i dekoracje, m.in. wejście szkoły), `fields.ts` (boiska), `cameras.ts` (FPP + widok z góry),
   `arms.ts` (ramiona w kadrze, bryła robota), `helicopter.ts`,
-  `vehicles.ts` (modele pojazdów z części), `debris.ts` (lot części po zniszczeniu — czysta funkcja czasu).
+  `vehicles.ts` (modele pojazdów z części), `pose.ts` (interpolacja pozy pojazdu), `debris.ts` (lot części po zniszczeniu — czysta funkcja czasu).
 - `src/main.ts` — pętla gry: input → sim (60 Hz) → render.
 
 Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `rotation.y` w Three.js).
