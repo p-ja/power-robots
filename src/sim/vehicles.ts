@@ -47,6 +47,9 @@ export const VEHICLE_TIMES = { rest: 5, fade: 2, respawn: 10 } as const;
 /** A wreck respawns only when no actor is this close (metres) to its spawn spot. */
 export const RESPAWN_CLEARANCE = 30;
 
+/** …and when no other vehicle stands this close (metres) to it. */
+export const RESPAWN_SPOT_CLEARANCE = 10;
+
 /** Anything that crushes vehicles by walking over them: the robot today, monsters and other robots later. */
 export interface Actor {
   position: Vec2;
@@ -110,7 +113,13 @@ export function stepVehicles(
       const clear = actors.every(
         (a) => Math.hypot(a.position.x - v.position.x, a.position.z - v.position.z) > RESPAWN_CLEARANCE,
       );
-      if (time - s.changedAt >= VEHICLE_TIMES.respawn && clear) {
+      const free = next.every(
+        (o, j) =>
+          j === i ||
+          !vehicleShown(o, time) ||
+          Math.hypot(o.pose.position.x - v.position.x, o.pose.position.z - v.position.z) > RESPAWN_SPOT_CLEARANCE,
+      );
+      if (time - s.changedAt >= VEHICLE_TIMES.respawn && clear && free) {
         if (next === states) next = states.slice();
         next[i] = {
           status: 'intact',

@@ -33,7 +33,7 @@ export interface LaneGraph {
 export const LANE_SPEED = { ring: 6, merge: 6, split: 6, uturn: 3 } as const;
 
 /** Arc length (m) between where a road meets the ring and where its merge/split joins the ring lane. */
-const RING_JOIN = 8;
+const RING_JOIN = 10;
 /** Spacing of points on curves (m). */
 const CURVE_STEP = 2;
 
@@ -58,6 +58,46 @@ function offset(points: Vec2[], d: number): Vec2[] {
     const k = d / (m.x * a.x + m.z * a.z);
     return { x: p.x + m.x * k, z: p.z + m.z * k };
   });
+}
+
+/**
+ * Smooth curve from a (heading da) to b (heading db): a cubic Bézier tangent at both ends, so a long
+ * vehicle following it does not swing out of its lane.
+ */
+function curve(a: Vec2, da: Vec2, b: Vec2, db: Vec2): Vec2[] {
+  const arm = 0.4 * len(sub(b, a));
+  const p1 = { x: a.x + da.x * arm, z: a.z + da.z * arm };
+  const p2 = { x: b.x - db.x * arm, z: b.z - db.z * arm };
+  const n = Math.max(4, Math.ceil(len(sub(b, a)) / 1.5));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    const u = 1 - t;
+    const [k0, k1, k2, k3] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+    return {
+      x: k0 * a.x + k1 * p1.x + k2 * p2.x + k3 * b.x,
+      z: k0 * a.z + k1 * p1.z + k2 * p2.z + k3 * b.z,
+    };
+  });
+}
+
+/**
+ * Rounds a polyline's corners (Chaikin corner cutting, ends kept), so vehicles on neighbouring lanes
+ * do not cut across each other on a sharp bend.
+ */
+function smooth(points: Vec2[], rounds = 3): Vec2[] {
+  let p = points;
+  for (let r = 0; r < rounds && p.length > 2; r++) {
+    const out: Vec2[] = [p[0]];
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[i];
+      const b = p[i + 1];
+      if (i > 0) out.push({ x: 0.75 * a.x + 0.25 * b.x, z: 0.75 * a.z + 0.25 * b.z });
+      if (i < p.length - 2) out.push({ x: 0.25 * a.x + 0.75 * b.x, z: 0.25 * a.z + 0.75 * b.z });
+    }
+    out.push(p[p.length - 1]);
+    p = out;
+  }
+  return p;
 }
 
 interface Draft {
@@ -99,7 +139,15 @@ export function buildLanes(board: BoardData): LaneGraph {
   const c = roundabout.center;
   const ringR = (roundabout.outerRadius + roundabout.islandRadius) / 2;
   const angle = (p: Vec2) => Math.atan2(p.z - c.z, p.x - c.x);
-  const onRing = (theta: number): Vec2 => ({ x: c.x + ringR * Math.cos(theta), z: c.z + ringR * Math.sin(theta) });
+  const onRing = (theta: number): Vec2 => ({
+    x: c.x + ringR * Math.cos(theta),
+    z: c.z + ringR * Math.sin(theta),
+  });
+  /** Travel direction on the ring at angle theta (travel runs towards decreasing angle). */
+  const ringTangent = (theta: number): Vec2 => ({
+    x: Math.sin(theta),
+    z: -Math.cos(theta),
+  });
   const atEdge = (p: Vec2) =>
     Math.min(Math.abs(p.x - b.minX), Math.abs(p.x - b.maxX), Math.abs(p.z - b.minZ), Math.abs(p.z - b.maxZ)) <= 1;
   const atRing = (p: Vec2) => Math.abs(len(sub(p, c)) - roundabout.outerRadius) <= 3;
@@ -115,8 +163,19 @@ export function buildLanes(board: BoardData): LaneGraph {
   board.paths.forEach((path, road) => {
     if (path.kind !== 'road') return;
     const d = path.width / 4;
-    const along = add({ kind: 'road', points: offset(path.points, d), road, fromEdge: false });
-    const back = add({ kind: 'road', points: offset([...path.points].reverse(), d), road, fromEdge: false });
+    const axis = smooth(path.points);
+    const along = add({
+      kind: 'road',
+      points: offset(axis, d),
+      road,
+      fromEdge: false,
+    });
+    const back = add({
+      kind: 'road',
+      points: offset([...axis].reverse(), d),
+      road,
+      fromEdge: false,
+    });
     // Each end: `inbound` ends there, `outbound` starts there.
     const ends: [Vec2, Vec2, Draft, Draft][] = [
       [path.points[path.points.length - 1], path.points[path.points.length - 2], along, back],
@@ -128,11 +187,26 @@ export function buildLanes(board: BoardData): LaneGraph {
       } else if (atRing(tip)) {
         const inEnd = inbound.points[inbound.points.length - 1];
         const outStart = outbound.points[0];
-        const merge = add({ kind: 'merge', points: [inEnd, onRing(angle(inEnd) - RING_JOIN / ringR)], road, fromEdge: false });
-        const split = add({ kind: 'split', points: [onRing(angle(outStart) + RING_JOIN / ringR), outStart], road, fromEdge: false });
+        const n = inbound.points.length;
+        const inDir = unit(sub(inbound.points[n - 1], inbound.points[n - 2]));
+        const outDir = unit(sub(outbound.points[1], outbound.points[0]));
+        const mergeAt = angle(inEnd) - RING_JOIN / ringR;
+        const splitAt = angle(outStart) + RING_JOIN / ringR;
+        const merge = add({
+          kind: 'merge',
+          points: curve(inEnd, inDir, onRing(mergeAt), ringTangent(mergeAt)),
+          road,
+          fromEdge: false,
+        });
+        const split = add({
+          kind: 'split',
+          points: curve(onRing(splitAt), ringTangent(splitAt), outStart, outDir),
+          road,
+          fromEdge: false,
+        });
         inbound.next.push(merge);
         split.next.push(outbound);
-        nodes.push({ theta: angle(merge.points[1]), merge }, { theta: angle(split.points[0]), split });
+        nodes.push({ theta: mergeAt, merge }, { theta: splitAt, split });
       } else {
         // Dead end: half a circle around the road's end, from one lane over to the other.
         const f = unit(sub(tip, prior));
@@ -164,21 +238,31 @@ export function buildLanes(board: BoardData): LaneGraph {
     return Array.from({ length: n + 1 }, (_, i) => onRing(from - (sweep * i) / n));
   };
   if (nodes.length === 0) {
-    const loop = add({ kind: 'ring', points: arcPoints(0, 0), road: null, fromEdge: false });
+    const loop = add({
+      kind: 'ring',
+      points: arcPoints(0, 0),
+      road: null,
+      fromEdge: false,
+    });
     loop.next.push(loop);
   } else {
     nodes.sort((p, q) => q.theta - p.theta);
     const arcs = nodes.map((node, i) => {
       const to = nodes[(i + 1) % nodes.length];
-      return add({ kind: 'ring', points: arcPoints(node.theta, to.theta), road: null, fromEdge: false });
+      return add({
+        kind: 'ring',
+        points: arcPoints(node.theta, to.theta),
+        road: null,
+        fromEdge: false,
+      });
     });
     nodes.forEach((node, i) => {
       const arc = arcs[i];
       const nextNode = nodes[(i + 1) % nodes.length];
       // Snap arc ends onto the merge/split points so continuations join exactly.
-      if (node.merge) arc.points[0] = node.merge.points[1];
+      if (node.merge) arc.points[0] = node.merge.points[node.merge.points.length - 1];
       if (node.split) arc.points[0] = node.split.points[0];
-      if (nextNode.merge) arc.points[arc.points.length - 1] = nextNode.merge.points[1];
+      if (nextNode.merge) arc.points[arc.points.length - 1] = nextNode.merge.points[nextNode.merge.points.length - 1];
       if (nextNode.split) arc.points[arc.points.length - 1] = nextNode.split.points[0];
       arc.next.push(arcs[(i + 1) % arcs.length]);
       if (nextNode.split) arc.next.push(nextNode.split);

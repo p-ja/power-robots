@@ -6,6 +6,7 @@ import { SIM_DT } from './loop';
 import type { Command } from './robot';
 import {
   createVehicles,
+  initialDrive,
   RESPAWN_CLEARANCE,
   stepVehicles,
   VEHICLE_TIMES,
@@ -128,5 +129,24 @@ describe('vehicles', () => {
     expect(vehicleShown({ ...s, drive: { ...s.drive!, away: true } }, 0)).toBe(false);
     expect(vehicleShown({ ...s, status: 'wrecked', changedAt: 0 }, 6)).toBe(true);
     expect(vehicleShown({ ...s, status: 'wrecked', changedAt: 0 }, 7)).toBe(false);
+  });
+
+  it('a driving vehicle respawns at its start, standing', () => {
+    let v = createVehicles(board1, lanes1);
+    v = v.map((s, i) => (i === 0 ? { ...s, pose: { position: { x: 40, z: -52 }, rotation: 1 }, drive: { ...s.drive!, s: s.drive!.s + 20, speed: 7 } } : s));
+    v = wreckVehicle(v, 0, 0);
+    const after = stepVehicles(v, board1, lanes1, robotAt(19, 100), VEHICLE_TIMES.respawn)[0];
+    expect(after.status).toBe('intact');
+    expect(after.pose).toEqual({ position: board1.vehicles[0].position, rotation: board1.vehicles[0].rotation });
+    expect(after.drive).toEqual(initialDrive(board1, lanes1, 0));
+  });
+
+  it('respawn waits while another vehicle stands on the spot', () => {
+    let v = wreckVehicle(createVehicles(board1, lanes1), 0, 0);
+    const spot = board1.vehicles[0].position;
+    v = v.map((s, i) => (i === 1 ? { ...s, pose: { ...s.pose, position: { x: spot.x + 4, z: spot.z } } } : s));
+    expect(stepVehicles(v, board1, lanes1, robotAt(19, 100), 10)[0].status).toBe('wrecked');
+    v = v.map((s, i) => (i === 1 ? { ...s, pose: { ...s.pose, position: { x: spot.x + 40, z: spot.z } } } : s));
+    expect(stepVehicles(v, board1, lanes1, robotAt(19, 100), 10)[0].status).toBe('intact');
   });
 });
