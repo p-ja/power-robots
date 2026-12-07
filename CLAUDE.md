@@ -21,6 +21,7 @@ Three.js + TypeScript + Vite. Testy: Vitest. Później: Rapier (fizyka, faza 2),
 - `npm run dev` — serwer deweloperski
 - `npm test` — testy symulacji
 - `npm run build` — build produkcyjny (zawiera typecheck)
+- `npm run format` — formatowanie (Prettier, `.prettierrc`: pojedyncze cudzysłowy, 120 znaków); `npm run format:check` — sprawdzenie
 
 ## Zasady architektury (obowiązkowe)
 

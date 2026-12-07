@@ -60,7 +60,16 @@ function footballPitch(f: SportsField): THREE.Group {
   // Mown stripes across the pitch.
   const stripes = 8;
   for (let i = 0; i < stripes; i += 2) {
-    g.add(patch(w + 2, (l + 2) / stripes, FOOTBALL.stripe, SURFACE_Y + 0.005, 0, -(l + 2) / 2 + (i + 0.5) * ((l + 2) / stripes)));
+    g.add(
+      patch(
+        w + 2,
+        (l + 2) / stripes,
+        FOOTBALL.stripe,
+        SURFACE_Y + 0.005,
+        0,
+        -(l + 2) / 2 + (i + 0.5) * ((l + 2) / stripes),
+      ),
+    );
   }
   outline(g, w, l);
   g.add(patch(w, LINE_W, '#ffffff', LINE_Y)); // halfway line
@@ -94,7 +103,12 @@ function footballGoal(): THREE.Group {
   };
   g.add(post(-2.5, 0, 2.2), post(2.5, 0, 2.2), bar(5.2, 0, 2.2, 0));
   g.add(post(-2.5, 1.5, 2.2), post(2.5, 1.5, 2.2), bar(1.5, -2.5, 2.2, 0.75, true), bar(1.5, 2.5, 2.2, 0.75, true));
-  const net = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+  const net = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0.35,
+    side: THREE.DoubleSide,
+  });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.2), net);
   back.position.set(0, 1.1, 1.5);
   const top = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.5), net);

@@ -78,7 +78,10 @@ describe('vehicles', () => {
     const wrecked = wreckVehicle(fresh(), 0, 0);
     const far = robotAt(100, 0);
     expect(stepVehicles(wrecked, board, lanes, far, 9.9)[0].status).toBe('wrecked');
-    expect(stepVehicles(wrecked, board, lanes, far, VEHICLE_TIMES.respawn)[0]).toMatchObject({ status: 'intact', changedAt: 10 });
+    expect(stepVehicles(wrecked, board, lanes, far, VEHICLE_TIMES.respawn)[0]).toMatchObject({
+      status: 'intact',
+      changedAt: 10,
+    });
   });
 
   it('waits while the robot is within 30 m of the spawn spot', () => {
@@ -133,7 +136,15 @@ describe('vehicles', () => {
 
   it('a driving vehicle respawns at its start, standing', () => {
     let v = createVehicles(board1, lanes1);
-    v = v.map((s, i) => (i === 0 ? { ...s, pose: { position: { x: 40, z: -52 }, rotation: 1 }, drive: { ...s.drive!, s: s.drive!.s + 20, speed: 7 } } : s));
+    v = v.map((s, i) =>
+      i === 0
+        ? {
+            ...s,
+            pose: { position: { x: 40, z: -52 }, rotation: 1 },
+            drive: { ...s.drive!, s: s.drive!.s + 20, speed: 7 },
+          }
+        : s,
+    );
     v = wreckVehicle(v, 0, 0);
     const after = stepVehicles(v, board1, lanes1, robotAt(19, 100), VEHICLE_TIMES.respawn)[0];
     expect(after.status).toBe('intact');

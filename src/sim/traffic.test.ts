@@ -23,7 +23,16 @@ const eastbound = (kind: Vehicle['kind'], x: number): Vehicle => ({
 function straight(vehicles: Vehicle[]): BoardData {
   return {
     ...board1,
-    paths: [{ kind: 'road', width: 10, points: [{ x: -214, z: 0 }, { x: 214, z: 0 }] }],
+    paths: [
+      {
+        kind: 'road',
+        width: 10,
+        points: [
+          { x: -214, z: 0 },
+          { x: 214, z: 0 },
+        ],
+      },
+    ],
     roundabout: { center: { x: 0, z: 1000 }, outerRadius: 38, islandRadius: 28 },
     buildings: [],
     vehicles,
@@ -197,8 +206,22 @@ describe('traffic: roundabout, exits, board edge', () => {
     const board = {
       ...straight([eastbound('car', 200)]),
       paths: [
-        { kind: 'road' as const, width: 10, points: [{ x: -214, z: 0 }, { x: 214, z: 0 }] },
-        { kind: 'road' as const, width: 10, points: [{ x: -214, z: 80 }, { x: 214, z: 80 }] },
+        {
+          kind: 'road' as const,
+          width: 10,
+          points: [
+            { x: -214, z: 0 },
+            { x: 214, z: 0 },
+          ],
+        },
+        {
+          kind: 'road' as const,
+          width: 10,
+          points: [
+            { x: -214, z: 80 },
+            { x: 214, z: 80 },
+          ],
+        },
       ],
     };
     let w = withRobot(createWorld(board), { x: 0, z: 40 });
@@ -224,7 +247,16 @@ describe('traffic: roundabout, exits, board edge', () => {
     // West end is a dead end, so the only way on is the westbound lane at x = 214.
     const board = {
       ...straight([eastbound('car', 209)]),
-      paths: [{ kind: 'road' as const, width: 10, points: [{ x: -150, z: 0 }, { x: 214, z: 0 }] }],
+      paths: [
+        {
+          kind: 'road' as const,
+          width: 10,
+          points: [
+            { x: -150, z: 0 },
+            { x: 214, z: 0 },
+          ],
+        },
+      ],
     };
     let w = withRobot(createWorld(board), { x: 206, z: -10 });
     w = { ...w, vehicles: w.vehicles.map((v) => ({ ...v, drive: { ...v.drive!, speed: 10 } })) };

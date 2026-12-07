@@ -46,7 +46,9 @@ export interface HalfSize {
  */
 function restingHeight(h: HalfSize, rx: number, rz: number): number {
   return (
-    Math.abs(Math.sin(rz) * Math.cos(rx)) * h.x + Math.abs(Math.cos(rz) * Math.cos(rx)) * h.y + Math.abs(Math.sin(rx)) * h.z
+    Math.abs(Math.sin(rz) * Math.cos(rx)) * h.x +
+    Math.abs(Math.cos(rz) * Math.cos(rx)) * h.y +
+    Math.abs(Math.sin(rx)) * h.z
   );
 }
 

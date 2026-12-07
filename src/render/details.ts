@@ -298,7 +298,14 @@ function schoolSign(): THREE.Group {
   const plain = mat('#2f6fd6');
   const lettering = new THREE.MeshStandardMaterial({ map: schoolSignTexture(), roughness: 0.85 });
   // BoxGeometry material order: +x, −x, +y, −y, +z, −z.
-  const board = new THREE.Mesh(new THREE.BoxGeometry(7, 1.75, 0.25), [plain, plain, plain, plain, lettering, lettering]);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(7, 1.75, 0.25), [
+    plain,
+    plain,
+    plain,
+    plain,
+    lettering,
+    lettering,
+  ]);
   board.position.y = 3.4;
   g.add(board);
   return g;

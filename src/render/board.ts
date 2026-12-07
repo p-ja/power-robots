@@ -235,8 +235,18 @@ function addWindows(g: THREE.Group, b: Building): void {
       for (let c = 0; c < cols; c++) {
         const t = -f.len / 2 + spacing * (c + 0.5);
         const side = new THREE.Vector3(f.normal.z, 0, -f.normal.x).multiplyScalar(t);
-        const pos = f.normal.clone().multiplyScalar(f.offset + 0.03).add(side).setY(y);
-        placements.push(new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY), new THREE.Vector3(1, 1, 1)));
+        const pos = f.normal
+          .clone()
+          .multiplyScalar(f.offset + 0.03)
+          .add(side)
+          .setY(y);
+        placements.push(
+          new THREE.Matrix4().compose(
+            pos,
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY),
+            new THREE.Vector3(1, 1, 1),
+          ),
+        );
         count++;
       }
     }

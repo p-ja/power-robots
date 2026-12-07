@@ -69,15 +69,7 @@ export interface Driveway {
   count: number;
 }
 
-export type DecorationKind =
-  | 'umbrella'
-  | 'lamp'
-  | 'bench'
-  | 'bin'
-  | 'box'
-  | 'flagpole'
-  | 'schoolSign'
-  | 'bikeRack';
+export type DecorationKind = 'umbrella' | 'lamp' | 'bench' | 'bin' | 'box' | 'flagpole' | 'schoolSign' | 'bikeRack';
 
 export interface Decoration {
   kind: DecorationKind;

@@ -96,8 +96,11 @@ describe('lanes (board1)', () => {
     for (const entry of lanes.filter((l) => l.fromEdge)) {
       const seen = new Set([entry.id]);
       const todo = [entry.id];
-      while (todo.length) for (const n of lanes[todo.pop()!].next) if (!seen.has(n)) seen.add(n), todo.push(n);
-      expect(exits.some((e) => seen.has(e)), `entry ${entry.id}`).toBe(true);
+      while (todo.length) for (const n of lanes[todo.pop()!].next) if (!seen.has(n)) (seen.add(n), todo.push(n));
+      expect(
+        exits.some((e) => seen.has(e)),
+        `entry ${entry.id}`,
+      ).toBe(true);
       for (const e of exits) if (seen.has(e)) reached.add(e);
     }
     expect(reached.size).toBe(exits.length);

@@ -96,7 +96,9 @@ describe('board1', () => {
       // The road end at the ring nearest to this marking.
       const ends = roads.flatMap((r) => [r.points[0], r.points[r.points.length - 1]]);
       const end = ends.reduce((best, e) =>
-        Math.hypot(e.x - m.position.x, e.z - m.position.z) < Math.hypot(best.x - m.position.x, best.z - m.position.z) ? e : best,
+        Math.hypot(e.x - m.position.x, e.z - m.position.z) < Math.hypot(best.x - m.position.x, best.z - m.position.z)
+          ? e
+          : best,
       );
       const road = roads.find((r) => r.points.includes(end))!;
       expect(m.width).toBeCloseTo(road.width / 2);
@@ -136,10 +138,15 @@ describe('board1', () => {
         const fa = aabb(f, 1);
         for (const b of board1.buildings) expect(overlap(fa, aabb(b)), `field ${i} vs building`).toBe(false);
         for (const l of board1.parkingLots) expect(overlap(fa, aabb(l)), `field ${i} vs lot`).toBe(false);
-        for (const [j, g] of fields.entries()) if (j > i) expect(overlap(fa, aabb(g)), `field ${i} vs ${j}`).toBe(false);
+        for (const [j, g] of fields.entries())
+          if (j > i) expect(overlap(fa, aabb(g)), `field ${i} vs ${j}`).toBe(false);
         for (const r of board1.paths.filter((p) => p.kind === 'road')) {
           for (const p of r.points) {
-            const hit = p.x > fa.minX - r.width / 2 && p.x < fa.maxX + r.width / 2 && p.z > fa.minZ - r.width / 2 && p.z < fa.maxZ + r.width / 2;
+            const hit =
+              p.x > fa.minX - r.width / 2 &&
+              p.x < fa.maxX + r.width / 2 &&
+              p.z > fa.minZ - r.width / 2 &&
+              p.z < fa.maxZ + r.width / 2;
             expect(hit, `field ${i} vs road`).toBe(false);
           }
         }
@@ -283,7 +290,10 @@ describe('board1', () => {
             for (const bd of board1.buildings) {
               const box = aabb(bd, r.width / 2);
               const hit = p.x > box.minX && p.x < box.maxX && p.z > box.minZ && p.z < box.maxZ;
-              expect(hit, `road through ${p.x.toFixed(1)},${p.z.toFixed(1)} hits building at ${bd.center.x},${bd.center.z}`).toBe(false);
+              expect(
+                hit,
+                `road through ${p.x.toFixed(1)},${p.z.toFixed(1)} hits building at ${bd.center.x},${bd.center.z}`,
+              ).toBe(false);
             }
           }
         }

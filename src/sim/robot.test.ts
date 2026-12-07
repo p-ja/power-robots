@@ -95,7 +95,8 @@ describe('jumping', () => {
   function trace(state: RobotState, cmd: Partial<Command>, seconds: number, solids: Solid[] = []): RobotState[] {
     const c = { ...idle, ...cmd };
     const out = [state];
-    for (let i = 0; i < Math.round(seconds / SIM_DT); i++) out.push(stepRobot(out[out.length - 1], c, SIM_DT, solids, wide));
+    for (let i = 0; i < Math.round(seconds / SIM_DT); i++)
+      out.push(stepRobot(out[out.length - 1], c, SIM_DT, solids, wide));
     return out;
   }
 
@@ -146,7 +147,9 @@ describe('jumping', () => {
   it('too-tall wall blocks a jump', () => {
     const tower = { ...house, height: 30 };
     const s0 = { ...start(), position: { x: 0, z: 10 }, velocity: { x: 0, z: -ROBOT.runSpeed } };
-    const s = run(run(s0, { forward: 1, run: true, jump: true }, SIM_DT, [tower]), { forward: 1, run: true }, 3, [tower]);
+    const s = run(run(s0, { forward: 1, run: true, jump: true }, SIM_DT, [tower]), { forward: 1, run: true }, 3, [
+      tower,
+    ]);
     expect(s.y).toBe(0);
     expect(s.position.z).toBeGreaterThanOrEqual(-5 + ROBOT.radius - 1e-6);
   });

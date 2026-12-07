@@ -46,11 +46,16 @@ export function stepWorld(world: World, cmd: Command, dt: number): World {
   const time = world.time + dt;
   const robot = stepRobot(world.robot, cmd, dt, world.colliders, world.board.bounds);
   const actors = [{ position: robot.position, y: robot.y, radius: ROBOT.radius }];
-  return { ...world, time, robot, vehicles: stepVehicles(
+  return {
+    ...world,
+    time,
+    robot,
+    vehicles: stepVehicles(
       stepTraffic(world.vehicles, world.board, world.lanes, actors, time, dt),
       world.board,
       world.lanes,
       actors,
       time,
-    ) };
+    ),
+  };
 }
