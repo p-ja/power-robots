@@ -12,7 +12,16 @@ Aktualny etap: **faza 1, krok 1** — chodzenie robotem po planszy, bez interakc
 
 ## Stack
 
-Three.js + TypeScript + Vite. Testy: Vitest. Później: Rapier (fizyka, faza 2), WebSocket + Node (PvP).
+Three.js + TypeScript + Vite. Testy: Vitest. PWA: `vite-plugin-pwa` (manifest, service worker, offline).
+Hosting: Cloudflare Workers (same pliki statyczne z `dist/`, `wrangler.jsonc`).
+Później: Rapier (fizyka, faza 2), WebSocket + Node (PvP).
+
+## Wdrożenie
+
+- Gra publicznie: https://power-robots.jankowskipiotr.workers.dev
+- Każdy push na `main` (GitHub `p-ja/power-robots`) wdraża grę przez Cloudflare Workers Builds:
+  `npm test && npm run build`, potem `npx wrangler deploy`. Czerwone testy = brak wdrożenia.
+- `npm run deploy` — ręczne wdrożenie z komputera (awaryjnie; wymaga `wrangler login`).
 
 ## Komendy
 
@@ -21,6 +30,7 @@ Three.js + TypeScript + Vite. Testy: Vitest. Później: Rapier (fizyka, faza 2),
 - `npm run dev` — serwer deweloperski
 - `npm test` — testy symulacji
 - `npm run build` — build produkcyjny (zawiera typecheck)
+- `npm run icons` — ikony PWA z `public/icon.svg` (PNG trafiają do `public/` i do repo)
 - `npm run format` — formatowanie (Prettier, `.prettierrc`: pojedyncze cudzysłowy, 120 znaków); `npm run format:check` — sprawdzenie
 
 ## Zasady architektury (obowiązkowe)
@@ -44,7 +54,9 @@ Układ:
 - `src/sim/` — `loop.ts` (stały krok), `math.ts`, `collision.ts`, `robot.ts` (`Command`, `ROBOT`,
   `stepRobot`), `world.ts`, `vehicles.ts` (pojazdy: nadepnięcie, wrak, respawn), `lanes.ts` (sieć pasów liczona z dróg i ronda),
   `traffic.ts` (jazda: prędkość z reguł, pierwszeństwo, zjazdy, brzeg planszy), `random.ts` (losowanie z ziarna w stanie), `helicopter.ts`. Testy `*.test.ts` obok kodu.
-- `src/input/` — `keys.ts` (testowalne, bez DOM), `controls.ts` (DOM, pointer lock).
+- `src/input/` — `keys.ts` (testowalne, bez DOM), `touch.ts` (gałka i rozglądanie palcem, bez DOM),
+  `touchControls.ts` (DOM: przyciski i gałka na ekranie, widoczne po pierwszym dotyku),
+  `controls.ts` (DOM, pointer lock; łączy klawiaturę, mysz i dotyk w jedną komendę).
 - `src/render/` — `scene.ts`, `board.ts`, `details.ts` (detale i dekoracje, m.in. wejście szkoły), `fields.ts` (boiska), `cameras.ts` (FPP + widok z góry),
   `arms.ts` (ramiona w kadrze, bryła robota), `helicopter.ts`,
   `vehicles.ts` (modele pojazdów z części), `pose.ts` (interpolacja pozy pojazdu), `debris.ts` (lot części po zniszczeniu — czysta funkcja czasu).
@@ -69,6 +81,9 @@ Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `ro
   np. `__game.teleport(-150, -20, Math.PI / 2)` stawia robota przed plażą, a
   `__game.controls.keys.press('KeyW')` symuluje chodzenie (pointer lock nie jest potrzebny).
   `keys.press('Space')` to skok; `teleport` nad budynkiem stawia robota na dachu.
+- Dotyk: emulacja iPada (`1180x820x1,mobile,touch,landscape`) i `PointerEvent` z `pointerType: 'touch'`
+  na `#game` (lewa połowa = gałka, prawa = rozglądanie) lub na `#touch-jump` / `#touch-view`.
+- PWA i service worker działają tylko w buildzie (`npm run build && npx vite preview`), nie w `npm run dev`.
 
 ## Język
 
