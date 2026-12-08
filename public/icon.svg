@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#8fd3ff"/>
+  <!-- antenna -->
+  <rect x="246" y="104" width="20" height="56" fill="#33415c"/>
+  <circle cx="256" cy="100" r="22" fill="#e63946"/>
+  <!-- ears -->
+  <rect x="120" y="226" width="40" height="84" rx="8" fill="#f0b429"/>
+  <rect x="352" y="226" width="40" height="84" rx="8" fill="#f0b429"/>
+  <!-- head -->
+  <rect x="150" y="156" width="212" height="208" rx="28" fill="#4f6a9a"/>
+  <rect x="150" y="156" width="212" height="44" rx="22" fill="#6d88b8"/>
+  <!-- eyes -->
+  <circle cx="210" cy="250" r="34" fill="#ffffff"/>
+  <circle cx="302" cy="250" r="34" fill="#ffffff"/>
+  <circle cx="216" cy="254" r="15" fill="#1d2b44"/>
+  <circle cx="308" cy="254" r="15" fill="#1d2b44"/>
+  <!-- mouth -->
+  <rect x="198" y="310" width="116" height="26" rx="6" fill="#f0b429"/>
+  <rect x="226" y="310" width="8" height="26" fill="#c98f12"/>
+  <rect x="252" y="310" width="8" height="26" fill="#c98f12"/>
+  <rect x="278" y="310" width="8" height="26" fill="#c98f12"/>
+</svg>
