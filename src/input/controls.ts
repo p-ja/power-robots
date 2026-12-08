@@ -1,19 +1,27 @@
 import type { Command } from '../sim/robot';
 import { commandFromKeys, KeyState } from './keys';
+import { mergeCommands, TouchState } from './touch';
+import { TouchControls } from './touchControls';
 
 const SENSITIVITY = 0.0025;
 
-/** Keyboard + mouse with pointer lock. Produces simulation commands. */
+/** Keyboard + mouse with pointer lock, plus touch. Produces simulation commands. */
 export class Controls {
   readonly keys = new KeyState();
+  readonly touch = new TouchState();
   onToggleView: () => void = () => {};
   private dx = 0;
   private dy = 0;
+  private lastPointerType = '';
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const hint = document.querySelector<HTMLElement>('#hint');
 
+    new TouchControls(canvas, this.touch, () => this.onToggleView());
+    canvas.addEventListener('pointerdown', (e) => (this.lastPointerType = e.pointerType));
     canvas.addEventListener('click', () => {
+      // Touch plays without pointer lock; only a mouse (or trackpad) click asks for it.
+      if (this.lastPointerType === 'touch') return;
       if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
     });
     document.addEventListener('pointerlockchange', () => {
@@ -35,12 +43,15 @@ export class Controls {
       this.keys.press(e.code);
     });
     window.addEventListener('keyup', (e) => this.keys.release(e.code));
-    window.addEventListener('blur', () => this.keys.clear());
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.touch.clear();
+    });
   }
 
-  /** Command for one simulation step; mouse movement is consumed by the first call. */
+  /** Command for one simulation step; mouse and finger look are consumed by the first call. */
   takeCommand(): Command {
-    const cmd = commandFromKeys(this.keys, this.dx, this.dy, SENSITIVITY);
+    const cmd = mergeCommands(commandFromKeys(this.keys, this.dx, this.dy, SENSITIVITY), this.touch.takeCommand());
     this.dx = 0;
     this.dy = 0;
     return cmd;
@@ -48,6 +59,7 @@ export class Controls {
 
   /** Mouse look not yet consumed by the simulation, so the camera can turn every frame. */
   pendingLook(): { yaw: number; pitch: number } {
-    return { yaw: -this.dx * SENSITIVITY, pitch: -this.dy * SENSITIVITY };
+    const t = this.touch.pendingLook();
+    return { yaw: -this.dx * SENSITIVITY + t.yaw, pitch: -this.dy * SENSITIVITY + t.pitch };
   }
 }
