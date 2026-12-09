@@ -1,4 +1,5 @@
 import type { BoardData } from '../boards/types';
+import { createHand, type Hand, holdSpeedScale, stepCarry } from './carry';
 import type { Solid } from './collision';
 import { buildLanes, type LaneGraph } from './lanes';
 import { type Command, ROBOT, type RobotState, stepRobot } from './robot';
@@ -12,6 +13,8 @@ export interface World {
   /** Lanes vehicles drive on, derived from the board. */
   lanes: LaneGraph;
   robot: RobotState;
+  /** The robot's hand: what it is grabbing or holding. */
+  hand: Hand;
   /** One per `board.vehicles`, same order. */
   vehicles: VehicleState[];
   /** Seconds of simulated time. */
@@ -37,6 +40,7 @@ export function createWorld(board: BoardData): World {
       landingSpeed: 0,
       sinceLanding: 10,
     },
+    hand: createHand(),
     vehicles: createVehicles(board, lanes),
     time: 0,
   };
@@ -44,14 +48,23 @@ export function createWorld(board: BoardData): World {
 
 export function stepWorld(world: World, cmd: Command, dt: number): World {
   const time = world.time + dt;
-  const robot = stepRobot(world.robot, cmd, dt, world.colliders, world.board.bounds);
+  const robot = stepRobot(
+    world.robot,
+    cmd,
+    dt,
+    world.colliders,
+    world.board.bounds,
+    holdSpeedScale(world.hand, world.board),
+  );
   const actors = [{ position: robot.position, y: robot.y, radius: ROBOT.radius }];
+  const carried = stepCarry(world.hand, world.vehicles, robot, cmd, world.board, time);
   return {
     ...world,
     time,
     robot,
+    hand: carried.hand,
     vehicles: stepVehicles(
-      stepTraffic(world.vehicles, world.board, world.lanes, actors, time, dt),
+      stepTraffic(carried.vehicles, world.board, world.lanes, actors, time, dt),
       world.board,
       world.lanes,
       actors,

@@ -47,7 +47,15 @@ export const ROBOT = {
   airControl: 0.3, // share of ground acceleration available in the air
 } as const;
 
-export function stepRobot(state: RobotState, cmd: Command, dt: number, solids: Solid[], bounds: Bounds): RobotState {
+/** `speedScale` slows walking and running (e.g. while carrying a truck). */
+export function stepRobot(
+  state: RobotState,
+  cmd: Command,
+  dt: number,
+  solids: Solid[],
+  bounds: Bounds,
+  speedScale = 1,
+): RobotState {
   const yaw = state.yaw + cmd.yawDelta;
   const pitch = clamp(state.pitch + cmd.pitchDelta, -ROBOT.maxPitch, ROBOT.maxPitch);
 
@@ -61,7 +69,7 @@ export function stepRobot(state: RobotState, cmd: Command, dt: number, solids: S
   const tlen = Math.hypot(tx, tz);
   const hasInput = tlen > 1e-6;
   if (hasInput) {
-    const top = cmd.run ? ROBOT.runSpeed : ROBOT.walkSpeed;
+    const top = (cmd.run ? ROBOT.runSpeed : ROBOT.walkSpeed) * speedScale;
     const scale = (top * Math.min(1, tlen)) / tlen;
     tx *= scale;
     tz *= scale;
