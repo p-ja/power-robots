@@ -6,13 +6,16 @@ import { CameraRig } from './render/cameras';
 import { buildDetails } from './render/details';
 import { buildFields } from './render/fields';
 import { createScene } from './render/scene';
+import { armPose, holdMatrix, lift } from './render/carry';
 import { createHelicopter } from './render/helicopter';
+import { lerpPose } from './render/pose';
 import { createVehicleModels } from './render/vehicles';
 import { helicopterPose } from './sim/helicopter';
 import { floorUnder } from './sim/collision';
 import { FixedStepLoop, SIM_DT } from './sim/loop';
 import { ROBOT } from './sim/robot';
 import { createWorld, stepWorld } from './sim/world';
+import * as THREE from 'three';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const { renderer, scene } = createScene(canvas);
@@ -33,6 +36,7 @@ scene.add(helicopter.group);
 const vehicles = createVehicleModels(board1);
 scene.add(vehicles.group);
 const sceneFog = scene.fog;
+const heldMatrix = new THREE.Matrix4();
 
 let world = createWorld(board1);
 let prevRobot = world.robot;
@@ -56,10 +60,25 @@ renderer.setAnimationLoop((now: number) => {
   rig.updateFpp(prevRobot, world.robot, alpha, controls.pendingLook());
   const t = world.time + alpha * SIM_DT;
   helicopter.update(helicopterPose(board1.helicopterRoute, t), t);
-  vehicles.update(prevVehicles, world.vehicles, alpha, t);
+  const hand = world.hand;
+  const heldKind = hand.vehicle === null ? null : board1.vehicles[hand.vehicle].kind;
+  let held = null;
+  if (hand.vehicle !== null && heldKind !== null) {
+    if (rig.isTopView) {
+      // From above: where the simulation holds it, over the robot.
+      const p = lerpPose(prevVehicles[hand.vehicle].pose, world.vehicles[hand.vehicle].pose, alpha);
+      heldMatrix.compose(
+        new THREE.Vector3(p.position.x, p.y ?? 0, p.position.z),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotation),
+        new THREE.Vector3(1, 1, 1),
+      );
+    } else holdMatrix(heldMatrix, rig.fpp, heldKind);
+    held = { index: hand.vehicle, matrix: heldMatrix, lift: lift(hand, heldKind, t) };
+  }
+  vehicles.update(prevVehicles, world.vehicles, alpha, t, held);
   const r = world.robot;
   const speed01 = Math.min(1, Math.hypot(r.velocity.x, r.velocity.z) / ROBOT.walkSpeed);
-  arms.update(r, speed01);
+  arms.update(r, speed01, armPose(hand, heldKind, t));
   arms.group.visible = !rig.isTopView;
   body.update(
     prevRobot.position.x + (r.position.x - prevRobot.position.x) * alpha,

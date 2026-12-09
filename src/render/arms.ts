@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROBOT, type RobotState } from '../sim/robot';
+import type { ArmPose } from './carry';
 
 const METAL = '#7d93b5';
 const ACCENT = '#ffc83d';
@@ -27,8 +28,11 @@ function arm(side: 1 | -1): THREE.Group {
   return g;
 }
 
-/** Chunky robot forearms fixed to the first-person camera, swinging with the stride. */
-export function createArms(): { group: THREE.Group; update(robot: RobotState, speed01: number): void } {
+/** Chunky robot forearms fixed to the first-person camera, swinging with the stride and reaching for vehicles. */
+export function createArms(): {
+  group: THREE.Group;
+  update(robot: RobotState, speed01: number, pose: ArmPose): void;
+} {
   const group = new THREE.Group();
   const left = arm(-1);
   const right = arm(1);
@@ -43,17 +47,26 @@ export function createArms(): { group: THREE.Group; update(robot: RobotState, sp
 
   return {
     group,
-    update(robot, speed01) {
-      // In the air the arms rise and stop swinging.
-      const swing = robot.grounded ? speed01 : 0;
+    update(robot, speed01, pose) {
+      // In the air the arms rise and stop swinging; busy hands do not swing either.
+      const busy = Math.max(pose.right, pose.both, pose.raise);
+      const swing = (robot.grounded ? speed01 : 0) * (1 - busy);
       const lift = robot.grounded ? 0 : 1;
       const s = Math.sin(robot.stridePhase * Math.PI * 2);
       const amp = 0.18 * swing;
-      left.position.z = base.z + s * 0.6 * swing;
-      right.position.z = base.z - s * 0.6 * swing;
-      left.position.y = right.position.y = base.y + 0.4 * lift;
-      left.rotation.x = 0.12 + 0.35 * lift + s * amp;
-      right.rotation.x = 0.12 + 0.35 * lift - s * amp;
+      // Reaching: the arm goes forward and up; over the head: it points up and leaves the frame upwards.
+      const reachR = Math.max(pose.right, pose.both) * (1 - pose.raise);
+      const reachL = pose.both * (1 - pose.raise);
+      const place = (a: THREE.Group, side: 1 | -1, reach: number, stride: number) => {
+        a.position.x = side * (base.x - 0.3 * reach);
+        a.position.z = base.z + stride * 0.6 * swing - 1.4 * reach - 2.5 * pose.swing * (side === 1 ? 1 : 0);
+        a.position.y = base.y + 0.4 * lift + 0.5 * reach + 1.2 * pose.raise;
+        a.rotation.x = 0.12 + 0.35 * lift + stride * amp + 0.15 * reach + 1.0 * pose.raise;
+        a.rotation.x += side === 1 ? 0.9 * pose.swing : 0;
+        a.rotation.y = side * (0.07 + 0.05 * reach);
+      };
+      place(left, -1, reachL, s);
+      place(right, 1, reachR, -s);
     },
   };
 }

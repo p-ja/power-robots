@@ -9,6 +9,15 @@ describe('lerpPose', () => {
     expect(p.rotation).toBeCloseTo(0.1);
   });
 
+  it('moves the height too', () => {
+    const p = lerpPose(
+      { position: { x: 0, z: 0 }, rotation: 0, y: 2 },
+      { position: { x: 0, z: 0 }, rotation: 0, y: 4 },
+      0.5,
+    );
+    expect(p.y).toBeCloseTo(3);
+  });
+
   it('turns the short way round', () => {
     const p = lerpPose({ position: { x: 0, z: 0 }, rotation: 3.1 }, { position: { x: 0, z: 0 }, rotation: -3.1 }, 0.5);
     expect(Math.abs(Math.sin(p.rotation))).toBeLessThan(0.05);

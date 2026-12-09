@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { CAR } from '../boards/parking';
+import { CAR, VEHICLE_SIZE } from '../boards/parking';
 import type { BoardData, Vehicle } from '../boards/types';
+import { flightPosition } from '../sim/flight';
 import { vehicleShown, vehicleVisibility, type VehicleState } from '../sim/vehicles';
 import { lerpPose } from './pose';
 import { debrisPose, debrisSeed, type HalfSize, type PartPose } from './debris';
@@ -11,6 +12,17 @@ const TRIM = '#dddddd';
 const CHASSIS = '#4a4f5c';
 /** How long a respawned vehicle takes to pop back to full size (s). */
 const POP_TIME = 0.3;
+/** How long a thrown vehicle takes to blend from the hand into its flight path (s). */
+const RELEASE_TIME = 0.15;
+/** Tumble of a thrown vehicle, radians per second. */
+const SPIN = 5;
+
+/** The vehicle in the robot's hand: where the hand is (world transform of the vehicle's underside) and how far it is lifted. */
+export interface HeldVehicle {
+  index: number;
+  matrix: THREE.Matrix4;
+  lift: number;
+}
 
 interface Part {
   mesh: THREE.Mesh;
@@ -22,13 +34,31 @@ interface VehicleModel {
   group: THREE.Group;
   parts: Part[];
   materials: THREE.MeshStandardMaterial[];
+  /** Transform when it left the ground (for the lift) or the hand (for the release). */
+  from: { position: THREE.Vector3; quaternion: THREE.Quaternion };
+  /** Status shown in the last frame. */
+  shown: VehicleState['status'];
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+const SIDE = new THREE.Vector3(1, 0, 0);
+const tmpPos = new THREE.Vector3();
+const tmpQuat = new THREE.Quaternion();
+const tmpScale = new THREE.Vector3();
+const spinQuat = new THREE.Quaternion();
+const smooth = (u: number) => u * u * (3 - 2 * u);
+
+/** Moves the model from where it left (`m.from`) towards a target by `u` (0…1). */
+function blend(m: VehicleModel, position: THREE.Vector3, quaternion: THREE.Quaternion, u: number): void {
+  m.group.position.copy(m.from.position).lerp(position, u);
+  m.group.quaternion.copy(m.from.quaternion).slerp(quaternion, u);
 }
 
 /** Toy vehicles built from parts that fly apart when wrecked; one model per board vehicle. */
 export function createVehicleModels(board: BoardData): {
   group: THREE.Group;
   /** `prev` and `states`: the last two sim steps; `alpha`: how far between them this frame is. */
-  update(prev: VehicleState[], states: VehicleState[], alpha: number, time: number): void;
+  update(prev: VehicleState[], states: VehicleState[], alpha: number, time: number, held: HeldVehicle | null): void;
 } {
   const group = new THREE.Group();
   group.name = 'vehicles';
@@ -42,15 +72,37 @@ export function createVehicleModels(board: BoardData): {
 
   return {
     group,
-    update(prev, states, alpha, time) {
+    update(prev, states, alpha, time, held) {
       models.forEach((m, i) => {
         const s = states[i];
         m.group.visible = vehicleShown(s, time);
         if (!m.group.visible) return;
+        if (s.status !== m.shown) {
+          // Leaving the ground or the hand: remember where from, so the move starts there.
+          m.from.position.copy(m.group.position);
+          m.from.quaternion.copy(m.group.quaternion);
+          m.shown = s.status;
+        }
         const opacity = vehicleVisibility(s, time);
         const pose = lerpPose(prev[i].pose, s.pose, alpha);
-        m.group.position.set(pose.position.x, 0, pose.position.z);
-        m.group.rotation.y = pose.rotation;
+        if (s.status === 'held' && held?.index === i) {
+          held.matrix.decompose(tmpPos, tmpQuat, tmpScale);
+          blend(m, tmpPos, tmpQuat, smooth(held.lift));
+        } else if (s.status === 'thrown' && s.flight) {
+          // Tumbles about its own middle while it follows the arc.
+          const p = flightPosition(s.flight, time);
+          const half = VEHICLE_SIZE[board.vehicles[i].kind].height / 2;
+          const dir = debrisSeed(i, 0) % 2 === 0 ? 1 : -1;
+          spinQuat.setFromAxisAngle(SIDE, dir * SPIN * (time - s.flight.at));
+          tmpQuat.setFromAxisAngle(UP, pose.rotation).multiply(spinQuat);
+          const centre = UP.clone().multiplyScalar(half);
+          tmpPos.set(p.x, p.y, p.z).add(centre.clone().applyQuaternion(tmpQuat).negate()).add(centre);
+          blend(m, tmpPos, tmpQuat, smooth(Math.min(1, (time - s.flight.at) / RELEASE_TIME)));
+        } else {
+          // A wreck stays on the ground: its parts carry the height it broke up at.
+          m.group.position.set(pose.position.x, s.status === 'wrecked' ? 0 : (pose.y ?? 0), pose.position.z);
+          m.group.quaternion.setFromAxisAngle(UP, pose.rotation);
+        }
         for (const mat of m.materials) {
           const fading = opacity < 1;
           if (mat.transparent !== fading) {
@@ -66,9 +118,14 @@ export function createVehicleModels(board: BoardData): {
         const since = time - s.changedAt;
         if (s.status === 'wrecked') {
           m.group.scale.setScalar(1);
-          m.parts.forEach((p, k) => place(p.mesh, debrisPose(p.rest, debrisSeed(i, k), since, p.half)));
+          // A vehicle wrecked in the air (against a wall, on a roof) breaks up at that height and falls.
+          const y = s.pose.y ?? 0;
+          m.parts.forEach((p, k) =>
+            place(p.mesh, debrisPose({ ...p.rest, y: p.rest.y + y }, debrisSeed(i, k), since, p.half)),
+          );
         } else {
-          m.group.scale.setScalar(since < POP_TIME ? popScale(since / POP_TIME) : 1);
+          const popping = s.status === 'intact' && since < POP_TIME;
+          m.group.scale.setScalar(popping ? popScale(since / POP_TIME) : 1);
           for (const p of m.parts) place(p.mesh, p.rest);
         }
       });
@@ -139,5 +196,11 @@ function buildModel(v: Vehicle): VehicleModel {
       for (const x of [-1.55, 1.55]) wheel(0.75, 0.6, x, z);
     }
   }
-  return { group, parts, materials };
+  return {
+    group,
+    parts,
+    materials,
+    from: { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() },
+    shown: 'intact',
+  };
 }
