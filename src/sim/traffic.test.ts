@@ -70,6 +70,17 @@ describe('traffic', () => {
     expect(w.vehicles[0].drive!.speed).toBeGreaterThan(7.5);
   });
 
+  it('does not brake for a held vehicle', () => {
+    const w0 = withRobot(createWorld(straight([eastbound('car', -150), eastbound('car', -120)])), FAR);
+    const held = {
+      ...w0,
+      vehicles: w0.vehicles.map((v, i) => (i === 1 ? { ...v, status: 'held' as const, drive: null } : v)),
+    };
+    const w = run(held, 10);
+    expect(w.vehicles[0].drive!.speed).toBeGreaterThanOrEqual(9.5);
+    expect(w.vehicles[0].pose.position.x).toBeGreaterThan(-100);
+  });
+
   it('keeps its distance behind a slower vehicle', () => {
     const w0 = withRobot(createWorld(straight([eastbound('car', -150), eastbound('truck', -120)])), FAR);
     const w = run(w0, 30, (x) => {

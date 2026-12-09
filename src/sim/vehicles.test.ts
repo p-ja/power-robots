@@ -161,6 +161,22 @@ describe('vehicles', () => {
     expect(stepVehicles(v, board1, lanes1, robotAt(19, 100), 10)[0].status).toBe('intact');
   });
 
+  it('robot does not stomp a held or thrown vehicle', () => {
+    for (const status of ['held', 'thrown'] as const) {
+      const v = fresh().map((s) => ({ ...s, status }));
+      expect(stepVehicles(v, board, lanes, robotAt(0, 0), 3)[0].status).toBe(status);
+    }
+  });
+
+  it('a held vehicle does not block a respawn spot', () => {
+    let v = wreckVehicle(createVehicles(board1, lanes1), 0, 0);
+    const spot = board1.vehicles[0].position;
+    v = v.map((s, i) =>
+      i === 1 ? { ...s, status: 'held', drive: null, pose: { ...s.pose, position: { x: spot.x + 4, z: spot.z } } } : s,
+    );
+    expect(stepVehicles(v, board1, lanes1, robotAt(19, 100), 10)[0].status).toBe('intact');
+  });
+
   it('a truck respawns only when its whole length is free', () => {
     // Truck 12 faces east (−π/2); a truck parked 11 m behind its spot overlaps a 12 m truck there.
     const spot = board1.vehicles[12].position;

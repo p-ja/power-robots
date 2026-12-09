@@ -1,15 +1,19 @@
 import { VEHICLE_SIZE, vehicleRect } from '../boards/parking';
 import type { BoardData } from '../boards/types';
 import { pushOutOfRect } from './collision';
+import type { Flight } from './flight';
 import { type LaneGraph, locate } from './lanes';
 import type { Vec2 } from './math';
 
-export type VehicleStatus = 'intact' | 'wrecked';
+/** `held`: in a robot's hand; `thrown`: flying (see `flight`). */
+export type VehicleStatus = 'intact' | 'held' | 'thrown' | 'wrecked';
 
 export interface VehiclePose {
   position: Vec2;
   /** Yaw, Three.js convention (0 faces −z). */
   rotation: number;
+  /** Height of the vehicle's underside above the ground; absent = on the ground. */
+  y?: number;
 }
 
 /** How a vehicle that drives is getting on; parked vehicles have none. */
@@ -39,6 +43,8 @@ export interface VehicleState {
   changedAt: number;
   pose: VehiclePose;
   drive: Drive | null;
+  /** Only while `thrown`. */
+  flight?: Flight;
 }
 
 /** Seconds after wrecking: the wreck lies still until `rest`, fades out over `fade`, may respawn from `respawn`. */
@@ -90,6 +96,11 @@ export function vehicleShown(s: VehicleState, time: number): boolean {
   return !s.drive?.away && vehicleVisibility(s, time) > 0;
 }
 
+/** Shown and standing on the ground (intact or a wreck): what traffic stops for and what blocks a respawn spot. */
+export function vehicleOnGround(s: VehicleState, time: number): boolean {
+  return (s.status === 'intact' || s.status === 'wrecked') && vehicleShown(s, time);
+}
+
 /** Wrecks one vehicle (stomp now; shots later). A wreck stays as it is: the same array comes back. */
 export function wreckVehicle(states: VehicleState[], index: number, time: number): VehicleState[] {
   if (states[index].status === 'wrecked') return states;
@@ -116,7 +127,7 @@ export function stepVehicles(
       const free = next.every(
         (o, j) =>
           j === i ||
-          !vehicleShown(o, time) ||
+          !vehicleOnGround(o, time) ||
           Math.hypot(o.pose.position.x - v.position.x, o.pose.position.z - v.position.z) >
             (VEHICLE_SIZE[v.kind].length + VEHICLE_SIZE[board.vehicles[j].kind].length) / 2 + RESPAWN_SPOT_MARGIN,
       );
@@ -131,7 +142,7 @@ export function stepVehicles(
       }
       return;
     }
-    if (s.drive?.away) return;
+    if (s.status !== 'intact' || s.drive?.away) return;
     const height = VEHICLE_SIZE[v.kind].height;
     const rect = vehicleRect({ ...v, ...s.pose });
     if (actors.some((a) => a.y < height && pushOutOfRect(a.position, a.radius, rect) !== null)) {
@@ -141,9 +152,9 @@ export function stepVehicles(
   return next;
 }
 
-/** Opacity of a vehicle: 1 while intact or freshly wrecked, fading to 0 between `rest` and `rest + fade`. */
+/** Opacity of a vehicle: 1 unless wrecked; a wreck fades to 0 between `rest` and `rest + fade`. */
 export function vehicleVisibility(s: VehicleState, time: number): number {
-  if (s.status === 'intact') return 1;
+  if (s.status !== 'wrecked') return 1;
   const t = time - s.changedAt - VEHICLE_TIMES.rest;
   return Math.min(1, Math.max(0, 1 - t / VEHICLE_TIMES.fade));
 }

@@ -14,3 +14,6 @@ export function rightFromYaw(yaw: number): Vec2 {
 export function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
+
+/** A point or velocity in 3D (y = up). */
+export type Vec3 = { x: number; y: number; z: number };

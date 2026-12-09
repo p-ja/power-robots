@@ -4,7 +4,7 @@ import { pushOutOfRect } from './collision';
 import { type Lane, type LaneGraph, lanePoint } from './lanes';
 import type { Vec2 } from './math';
 import { nextRandom } from './random';
-import { type Actor, type Drive, vehicleShown, type VehicleState } from './vehicles';
+import { type Actor, type Drive, vehicleOnGround, vehicleShown, type VehicleState } from './vehicles';
 
 // Vehicles follow their lanes; the "intelligence" is the speed: each step a vehicle looks along its
 // route and slows for what it sees — another vehicle, a wreck, the robot, a slower stretch of road.
@@ -129,7 +129,7 @@ function ringBusy(lanes: LaneGraph, merge: Lane, states: VehicleState[], self: n
   const joined = merge.next[0];
   const node = merge.points[merge.points.length - 1];
   return states.some((o, j) => {
-    if (j === self || !vehicleShown(o, time)) return false;
+    if (j === self || !vehicleOnGround(o, time)) return false;
     if (Math.hypot(o.pose.position.x - node.x, o.pose.position.z - node.z) <= TRAFFIC.yieldNear) return true;
     if (o.status !== 'intact' || !o.drive) return false;
     let lane = lanes.lanes[o.drive.lane];
@@ -216,7 +216,7 @@ function comeBack(
   const near = (p: Vec2) => Math.hypot(p.x - start.x, p.z - start.z) <= TRAFFIC.entryClearance + size.length;
   const clear =
     actors.every((a) => !near(a.position)) &&
-    states.every((o, j) => j === i || !vehicleShown(o, time) || !near(o.pose.position));
+    states.every((o, j) => j === i || !vehicleOnGround(o, time) || !near(o.pose.position));
   if (!clear) return { ...s, drive: r.d };
   const drive: Drive = {
     ...r.d,
@@ -252,7 +252,7 @@ export function stepTraffic(
     // Distance from the front bumper to the first thing in the way.
     const radius = size.width / 2 + TRAFFIC.sideMargin;
     const others = states.flatMap((o, j) =>
-      j !== i && vehicleShown(o, time) ? [vehicleRect({ ...board.vehicles[j], ...o.pose })] : [],
+      j !== i && vehicleOnGround(o, time) ? [vehicleRect({ ...board.vehicles[j], ...o.pose })] : [],
     );
     const hitAt = (ahead: number): boolean => {
       const p = routePoint(lanes, d, half + ahead);
