@@ -53,13 +53,13 @@ Układ:
   z pikseli `plansza.jpg`: `x = (px − 565) · 0.4`, `z = (py − 365) · 0.4`, góra rysunku = `−z`).
 - `src/sim/` — `loop.ts` (stały krok), `math.ts`, `collision.ts`, `robot.ts` (`Command`, `ROBOT`,
   `stepRobot`), `world.ts`, `vehicles.ts` (pojazdy: nadepnięcie, wrak, respawn), `lanes.ts` (sieć pasów liczona z dróg i ronda),
-  `traffic.ts` (jazda: prędkość z reguł, pierwszeństwo, zjazdy, brzeg planszy), `random.ts` (losowanie z ziarna w stanie), `helicopter.ts`. Testy `*.test.ts` obok kodu.
+  `traffic.ts` (jazda: prędkość z reguł, pierwszeństwo, zjazdy, brzeg planszy), `carry.ts` (ręka robota: chwyt, trzymanie, rzut — `World.hand`), `flight.ts` (lot rzuconego pojazdu po łuku i trafienia), `random.ts` (losowanie z ziarna w stanie), `helicopter.ts`. Testy `*.test.ts` obok kodu.
 - `src/input/` — `keys.ts` (testowalne, bez DOM), `touch.ts` (gałka i rozglądanie palcem, bez DOM),
   `touchControls.ts` (DOM: przyciski i gałka na ekranie, widoczne po pierwszym dotyku),
   `controls.ts` (DOM, pointer lock; łączy klawiaturę, mysz i dotyk w jedną komendę).
 - `src/render/` — `scene.ts`, `board.ts`, `details.ts` (detale i dekoracje, m.in. wejście szkoły), `fields.ts` (boiska), `cameras.ts` (FPP + widok z góry),
   `arms.ts` (ramiona w kadrze, bryła robota), `helicopter.ts`,
-  `vehicles.ts` (modele pojazdów z części), `pose.ts` (interpolacja pozy pojazdu), `debris.ts` (lot części po zniszczeniu — czysta funkcja czasu).
+  `vehicles.ts` (modele pojazdów z części; trzymany i lecący pojazd), `carry.ts` (gesty ramion i miejsce pojazdu w ręce), `pose.ts` (interpolacja pozy pojazdu), `debris.ts` (lot części po zniszczeniu — czysta funkcja czasu).
 - `src/main.ts` — pętla gry: input → sim (60 Hz) → render.
 
 Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `rotation.y` w Three.js).
@@ -80,7 +80,7 @@ Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `ro
 - W trybie dev jest `window.__game` (`rig`, `controls`, `getWorld()`, `teleport(x, z, yaw, pitch)`):
   np. `__game.teleport(-150, -20, Math.PI / 2)` stawia robota przed plażą, a
   `__game.controls.keys.press('KeyW')` symuluje chodzenie (pointer lock nie jest potrzebny).
-  `keys.press('Space')` to skok; `teleport` nad budynkiem stawia robota na dachu.
+  `keys.press('Space')` to skok, `keys.press('KeyE')` chwyta / rzuca pojazd; `teleport` nad budynkiem stawia robota na dachu.
 - Dotyk: emulacja iPada (`1180x820x1,mobile,touch,landscape`) i `PointerEvent` z `pointerType: 'touch'`
   na `#game` (lewa połowa = gałka, prawa = rozglądanie) lub na `#touch-jump` / `#touch-view`.
 - PWA i service worker działają tylko w buildzie (`npm run build && npx vite preview`), nie w `npm run dev`.
