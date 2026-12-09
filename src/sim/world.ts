@@ -1,6 +1,7 @@
 import type { BoardData } from '../boards/types';
 import { createHand, type Hand, holdSpeedScale, stepCarry } from './carry';
 import type { Solid } from './collision';
+import { stepFlights } from './flight';
 import { buildLanes, type LaneGraph } from './lanes';
 import { type Command, ROBOT, type RobotState, stepRobot } from './robot';
 import { stepTraffic } from './traffic';
@@ -64,7 +65,14 @@ export function stepWorld(world: World, cmd: Command, dt: number): World {
     robot,
     hand: carried.hand,
     vehicles: stepVehicles(
-      stepTraffic(carried.vehicles, world.board, world.lanes, actors, time, dt),
+      stepTraffic(
+        stepFlights(carried.vehicles, world.board, world.colliders, time),
+        world.board,
+        world.lanes,
+        actors,
+        time,
+        dt,
+      ),
       world.board,
       world.lanes,
       actors,
