@@ -51,13 +51,15 @@ export function createArms(): {
       // In the air the arms rise and stop swinging; busy hands do not swing either.
       const busy = Math.max(pose.right, pose.both, pose.raise);
       const swing = (robot.grounded ? speed01 : 0) * (1 - busy);
-      const lift = robot.grounded ? 0 : 1;
+      const airLift = robot.grounded ? 0 : 1;
       const s = Math.sin(robot.stridePhase * Math.PI * 2);
       const amp = 0.18 * swing;
       // Reaching: the arm goes forward and up; over the head: it points up and leaves the frame upwards.
       const reachR = Math.max(pose.right, pose.both) * (1 - pose.raise);
       const reachL = pose.both * (1 - pose.raise);
       const place = (a: THREE.Group, side: 1 | -1, reach: number, stride: number) => {
+        // A hand busy with a vehicle stays put in the air, so the vehicle (fixed to the camera) stays in it.
+        const lift = airLift * (1 - Math.max(reach, pose.raise));
         a.position.x = side * (base.x - 0.3 * reach);
         a.position.z = base.z + stride * 0.6 * swing - 1.4 * reach - 2.5 * pose.swing * (side === 1 ? 1 : 0);
         a.position.y = base.y + 0.4 * lift + 0.5 * reach + 1.2 * pose.raise;
