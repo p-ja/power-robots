@@ -8,7 +8,7 @@ import type { Vec2 } from './math';
 import type { Command } from './robot';
 import { createWorld, stepWorld, type World } from './world';
 
-const IDLE: Command = { forward: 0, strafe: 0, run: false, jump: false, yawDelta: 0, pitchDelta: 0 };
+const IDLE: Command = { forward: 0, strafe: 0, run: false, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
 const EAST = -Math.PI / 2;
 const FAR: Vec2 = { x: 0, z: 100 };
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Command } from '../sim/robot';
 import { mergeCommands, roleForPoint, TOUCH, TouchState } from './touch';
 
-const idle: Command = { forward: 0, strafe: 0, run: false, jump: false, yawDelta: 0, pitchDelta: 0 };
+const idle: Command = { forward: 0, strafe: 0, run: false, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
 
 /** A touch state with the stick finger (id 1) put down at (200, 500). */
 function withStick(): TouchState {
@@ -120,10 +120,36 @@ describe('TouchState jump', () => {
   });
 });
 
+describe('TouchState grab', () => {
+  it('grab finger holds grab until lifted', () => {
+    const t = new TouchState();
+    t.down(7, 900, 600, 'grab');
+    expect(t.takeCommand().grab).toBe(true);
+    t.up(7);
+    expect(t.takeCommand().grab).toBe(false);
+    t.down(8, 900, 600, 'grab');
+    t.clear();
+    expect(t.takeCommand().grab).toBe(false);
+  });
+});
+
 describe('mergeCommands', () => {
+  it('ORs grab', () => {
+    expect(mergeCommands({ ...idle, grab: true }, idle).grab).toBe(true);
+    expect(mergeCommands(idle, idle).grab).toBe(false);
+  });
+
   it('sums movement clamped to -1..1, ORs buttons, sums look', () => {
-    const a: Command = { forward: 1, strafe: -0.5, run: false, jump: true, yawDelta: 0.1, pitchDelta: 0 };
-    const b: Command = { forward: 1, strafe: -0.75, run: true, jump: false, yawDelta: 0.2, pitchDelta: -0.1 };
+    const a: Command = { forward: 1, strafe: -0.5, run: false, jump: true, grab: false, yawDelta: 0.1, pitchDelta: 0 };
+    const b: Command = {
+      forward: 1,
+      strafe: -0.75,
+      run: true,
+      jump: false,
+      grab: false,
+      yawDelta: 0.2,
+      pitchDelta: -0.1,
+    };
     const m = mergeCommands(a, b);
     expect(m.forward).toBe(1);
     expect(m.strafe).toBe(-1);

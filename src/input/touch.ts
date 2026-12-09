@@ -10,7 +10,7 @@ export const TOUCH = {
   lookSensitivity: 0.006,
 } as const;
 
-export type TouchRole = 'stick' | 'look' | 'jump';
+export type TouchRole = 'stick' | 'look' | 'jump' | 'grab';
 
 interface Point {
   x: number;
@@ -31,6 +31,7 @@ export function mergeCommands(a: Command, b: Command): Command {
     strafe: clamp1(a.strafe + b.strafe),
     run: a.run || b.run,
     jump: a.jump || b.jump,
+    grab: a.grab || b.grab,
     yawDelta: a.yawDelta + b.yawDelta,
     pitchDelta: a.pitchDelta + b.pitchDelta,
   };
@@ -46,6 +47,7 @@ export class TouchState {
   private stickPos: Point = { x: 0, y: 0 };
   private lookFingers = new Map<number, Point>();
   private jumpFingers = new Set<number>();
+  private grabFingers = new Set<number>();
   private lookDx = 0;
   private lookDy = 0;
 
@@ -57,8 +59,10 @@ export class TouchState {
       this.stickPos = { x, y };
     } else if (role === 'look') {
       this.lookFingers.set(id, { x, y });
-    } else {
+    } else if (role === 'jump') {
       this.jumpFingers.add(id);
+    } else {
+      this.grabFingers.add(id);
     }
   }
 
@@ -79,12 +83,14 @@ export class TouchState {
     if (id === this.stickId) this.stickId = null;
     this.lookFingers.delete(id);
     this.jumpFingers.delete(id);
+    this.grabFingers.delete(id);
   }
 
   clear(): void {
     this.stickId = null;
     this.lookFingers.clear();
     this.jumpFingers.clear();
+    this.grabFingers.clear();
     this.lookDx = 0;
     this.lookDy = 0;
   }
@@ -104,7 +110,12 @@ export class TouchState {
 
   /** Command for one simulation step; look movement is consumed by the call. */
   takeCommand(): Command {
-    const cmd: Command = { ...this.move2d(), jump: this.jumpFingers.size > 0, ...this.lookDeltas() };
+    const cmd: Command = {
+      ...this.move2d(),
+      jump: this.jumpFingers.size > 0,
+      grab: this.grabFingers.size > 0,
+      ...this.lookDeltas(),
+    };
     this.lookDx = 0;
     this.lookDy = 0;
     return cmd;

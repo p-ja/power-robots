@@ -5,7 +5,7 @@ import { SIM_DT } from './loop';
 import { type Command, type RobotState, ROBOT, stepRobot } from './robot';
 
 const wide: Bounds = { minX: -1000, maxX: 1000, minZ: -1000, maxZ: 1000 };
-const idle: Command = { forward: 0, strafe: 0, run: false, jump: false, yawDelta: 0, pitchDelta: 0 };
+const idle: Command = { forward: 0, strafe: 0, run: false, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
 
 function start(): RobotState {
   return {

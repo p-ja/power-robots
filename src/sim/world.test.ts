@@ -5,7 +5,7 @@ import { SIM_DT } from './loop';
 import type { Command } from './robot';
 import { createWorld, stepWorld, type World } from './world';
 
-const RUN_FORWARD: Command = { forward: 1, strafe: 0, run: true, jump: false, yawDelta: 0, pitchDelta: 0 };
+const RUN_FORWARD: Command = { forward: 1, strafe: 0, run: true, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
 const IDLE: Command = { ...RUN_FORWARD, forward: 0, run: false };
 
 function walkFor(world: World, seconds: number): World {

@@ -8,6 +8,7 @@ export interface Command {
   strafe: number; // −1…1, + = right
   run: boolean;
   jump: boolean; // held; a jump starts only on a fresh press
+  grab: boolean; // held; a grab or a throw starts only on a fresh press
   yawDelta: number; // radians, + = turn left
   pitchDelta: number; // radians, + = look up
 }

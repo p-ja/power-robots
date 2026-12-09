@@ -15,6 +15,10 @@ describe('commandFromKeys', () => {
     expect(commandFromKeys(keys('KeyD'), 0, 0).strafe).toBe(1);
     expect(commandFromKeys(keys('KeyA'), 0, 0).strafe).toBe(-1);
   });
+  it('E maps to grab', () => {
+    expect(commandFromKeys(keys('KeyE'), 0, 0).grab).toBe(true);
+    expect(commandFromKeys(keys(), 0, 0).grab).toBe(false);
+  });
   it('Shift sets run', () => {
     expect(commandFromKeys(keys('ShiftLeft'), 0, 0).run).toBe(true);
     expect(commandFromKeys(keys('ShiftRight'), 0, 0).run).toBe(true);

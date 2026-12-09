@@ -26,7 +26,7 @@ const lanes = buildLanes(board);
 const lanes1 = buildLanes(board1);
 const fresh = () => createVehicles(board, lanes);
 const robotAt = (x: number, z: number, y = 0) => [{ position: { x, z }, y, radius: 3 }];
-const IDLE: Command = { forward: 0, strafe: 0, run: false, jump: false, yawDelta: 0, pitchDelta: 0 };
+const IDLE: Command = { forward: 0, strafe: 0, run: false, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
 
 describe('vehicles', () => {
   it('start intact', () => {

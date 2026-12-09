@@ -31,6 +31,7 @@ export function commandFromKeys(keys: KeyState, mouseDx: number, mouseDy: number
     strafe: axis(keys, 'KeyD', 'KeyA'),
     run: keys.isDown('ShiftLeft') || keys.isDown('ShiftRight'),
     jump: keys.isDown('Space'),
+    grab: keys.isDown('KeyE'),
     yawDelta: -mouseDx * sensitivity,
     pitchDelta: -mouseDy * sensitivity,
   };
