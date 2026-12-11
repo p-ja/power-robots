@@ -177,6 +177,7 @@ export function createDragon(): DragonModel {
       if (curr.defeatedAt !== null) {
         if (defeatedAt !== curr.defeatedAt) defeatedAt = curr.defeatedAt;
         const t = time - curr.defeatedAt;
+        model.rotation.x = 0;
         parts.forEach((part, i) => {
           const q = debrisPose(part.rest, debrisSeed(1000, i), t, part.half);
           part.mesh.position.set(q.x, q.y, q.z);

@@ -82,10 +82,14 @@ function reset(seed: number): void {
   world = createWorld(board1, seed);
   prev = world;
   document.body.classList.remove('defeat');
+  controls.lockAllowed = true;
 }
 
 function retry(): void {
-  if (world.match.phase === 'lost') reset(world.seed); // same enemy, same spot
+  if (world.match.phase !== 'lost') return;
+  reset(world.seed); // same enemy, same spot
+  // Keys held through the reset (Space, Enter) must not count as fresh presses for the new robot.
+  controls.release();
 }
 const hud = new Hud(retry);
 window.addEventListener('keydown', (e) => {
@@ -116,6 +120,7 @@ renderer.setAnimationLoop((now: number) => {
       }
     }
     if (before === 'fighting' && world.match.phase === 'lost') {
+      controls.lockAllowed = false;
       controls.release();
       document.body.classList.add('defeat');
     }
@@ -126,7 +131,9 @@ renderer.setAnimationLoop((now: number) => {
   const prevPlayer = prev.fighters[0];
   const lost = world.match.phase === 'lost';
   const sinceLoss = lost ? t - world.match.since : 0;
-  if (lost) rig.updateDefeat(player.body, sinceLoss);
+  // A fallen robot is watched from outside, also when the enemy fell in the same step (the player still wins).
+  const broken = player.defeatedAt !== null;
+  if (broken) rig.updateDefeat(player.body, t - player.defeatedAt!);
   else rig.updateFpp(prevPlayer.body, player.body, alpha, controls.pendingLook());
 
   helicopter.update(helicopterPose(board1.helicopterRoute, t), t);
@@ -149,7 +156,7 @@ renderer.setAnimationLoop((now: number) => {
   const r = player.body;
   const speed01 = Math.min(1, Math.hypot(r.velocity.x, r.velocity.z) / ROBOT.walkSpeed);
   arms.update(r, speed01, armPose(hand, heldKind, t), punchPose(player.attack, t));
-  arms.group.visible = !rig.isTopView && !lost;
+  arms.group.visible = !rig.isTopView && !broken;
   body.update(
     prevPlayer.body.position.x + (r.position.x - prevPlayer.body.position.x) * alpha,
     prevPlayer.body.y + (r.y - prevPlayer.body.y) * alpha,

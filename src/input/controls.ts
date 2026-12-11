@@ -10,6 +10,8 @@ export class Controls {
   readonly keys = new KeyState();
   readonly touch = new TouchState();
   onToggleView: () => void = () => {};
+  /** Whether a mouse click on the canvas may lock the pointer (off while the defeat screen shows). */
+  lockAllowed = true;
   private dx = 0;
   private dy = 0;
   private lastPointerType = '';
@@ -21,7 +23,7 @@ export class Controls {
     canvas.addEventListener('pointerdown', (e) => (this.lastPointerType = e.pointerType));
     canvas.addEventListener('click', () => {
       // Touch plays without pointer lock; only a mouse (or trackpad) click asks for it.
-      if (this.lastPointerType === 'touch') return;
+      if (this.lastPointerType === 'touch' || !this.lockAllowed) return;
       if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
     });
     document.addEventListener('pointerlockchange', () => {
