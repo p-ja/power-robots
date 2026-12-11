@@ -1,11 +1,17 @@
 import type { BoardData } from '../boards/types';
+import { aiCommand } from './ai';
 import { createHand, type Hand, holdSpeedScale, stepCarry } from './carry';
 import type { Solid } from './collision';
+import { applyDamage, canHit, regenerate, separate, stepAttack } from './combat';
+import { createFighter, type Fighter, FIGHTERS } from './fighters';
 import { stepFlights } from './flight';
 import { buildLanes, type LaneGraph } from './lanes';
-import { type Command, ROBOT, type RobotState, stepRobot } from './robot';
+import { type Command, type RobotState, stepRobot } from './robot';
+import { spawnPoint } from './spawn';
 import { stepTraffic } from './traffic';
-import { createVehicles, stepVehicles, type VehicleState } from './vehicles';
+import { createVehicles, stepVehicles, type VehicleState, wreckVehicle } from './vehicles';
+
+export type MatchPhase = 'fighting' | 'won' | 'lost';
 
 export interface World {
   board: BoardData;
@@ -13,67 +19,142 @@ export interface World {
   colliders: Solid[];
   /** Lanes vehicles drive on, derived from the board. */
   lanes: LaneGraph;
-  robot: RobotState;
-  /** The robot's hand: what it is grabbing or holding. */
+  /** Index 0 is the player's robot; the rest are the board's enemies, in `board.enemies` order. */
+  fighters: Fighter[];
+  /** The player's hand: what it is grabbing or holding. */
   hand: Hand;
   /** One per `board.vehicles`, same order. */
   vehicles: VehicleState[];
   /** Seconds of simulated time. */
   time: number;
+  /** The seed the world was made from (where enemies appear). */
+  seed: number;
+  /** `won`: every enemy defeated; `lost`: the player defeated. `since`: time of the change. */
+  match: { phase: MatchPhase; since: number };
 }
 
-export function createWorld(board: BoardData): World {
+export function createWorld(board: BoardData, seed = 1): World {
   const lanes = buildLanes(board);
+  const robot = createFighter('robot', board.robotStart.position, board.robotStart.yaw);
+  const enemies = board.enemies.map((e, k) => {
+    const spot = spawnPoint(board, (seed + k * 0x9e3779b9) >>> 0, FIGHTERS[e.kind].body.radius, e.minDistance);
+    return createFighter(e.kind, spot.position, spot.yaw);
+  });
   return {
     board,
     colliders: board.buildings,
     lanes,
-    robot: {
-      position: { ...board.robotStart.position },
-      velocity: { x: 0, z: 0 },
-      yaw: board.robotStart.yaw,
-      pitch: 0,
-      stridePhase: 0,
-      y: 0,
-      vy: 0,
-      grounded: true,
-      jumpHeld: false,
-      landingSpeed: 0,
-      sinceLanding: 10,
-    },
+    fighters: [robot, ...enemies],
     hand: createHand(),
     vehicles: createVehicles(board, lanes),
     time: 0,
+    seed,
+    match: { phase: 'fighting', since: 0 },
   };
 }
 
+/** The player's robot body. */
+export const playerBody = (w: World): RobotState => w.fighters[0].body;
+
+/** The world with the player's robot body changed. */
+export function withPlayerBody(w: World, patch: Partial<RobotState>): World {
+  const fighters = w.fighters.slice();
+  fighters[0] = { ...fighters[0], body: { ...fighters[0].body, ...patch } };
+  return { ...w, fighters };
+}
+
+/** One step: `cmd` drives the player; the computer drives the enemies. */
 export function stepWorld(world: World, cmd: Command, dt: number): World {
   const time = world.time + dt;
-  const robot = stepRobot(
-    world.robot,
-    cmd,
-    dt,
+  const { board } = world;
+  const cmds = world.fighters.map((_, i) => (i === 0 ? cmd : aiCommand(world, i, dt)));
+
+  // Move and swing.
+  const strikes: boolean[] = [];
+  let fighters = world.fighters.map((f, i) => {
+    strikes.push(false);
+    if (f.defeatedAt !== null) return f;
+    const spec = FIGHTERS[f.kind];
+    const c = cmds[i];
+    const speedScale = i === 0 ? holdSpeedScale(world.hand, board) : 1;
+    const body = stepRobot(f.body, c, dt, world.colliders, board.bounds, speedScale, spec.body);
+    const free = i !== 0 || world.hand.phase === 'idle';
+    const swing = stepAttack(f.attack, spec.attack, c.attack, time, free);
+    strikes[i] = swing.strike;
+    return { ...f, body, attack: swing.attack };
+  });
+
+  // Blows land.
+  fighters.forEach((f, i) => {
+    if (!strikes[i]) return;
+    const spec = FIGHTERS[f.kind].attack;
+    fighters = fighters.map((t, j) =>
+      j !== i && canHit(f, t) ? applyDamage(t, spec.damage, f.body.position, spec.knockback, time) : t,
+    );
+  });
+
+  // Nobody walks through anybody.
+  for (let i = 0; i < fighters.length; i++)
+    for (let j = i + 1; j < fighters.length; j++) [fighters[i], fighters[j]] = separate(fighters[i], fighters[j]);
+
+  // The hand: no grabbing during a blow; a defeated robot drops what it has.
+  const player = fighters[0];
+  let hand = world.hand;
+  let vehicles = world.vehicles;
+  if (player.defeatedAt !== null) {
+    if (hand.vehicle !== null) vehicles = wreckVehicle(vehicles, hand.vehicle, time);
+    if (hand.phase !== 'idle') hand = { ...createHand(), grabHeld: hand.grabHeld };
+  } else {
+    const handCmd = player.attack.phase === 'idle' ? cmd : { ...cmd, grab: false };
+    const carried = stepCarry(hand, vehicles, player.body, handCmd, board, time);
+    hand = carried.hand;
+    vehicles = carried.vehicles;
+  }
+
+  // Thrown vehicles fly and may hit fighters.
+  const flown = stepFlights(
+    vehicles,
+    board,
     world.colliders,
-    world.board.bounds,
-    holdSpeedScale(world.hand, world.board),
+    time,
+    fighters.map((f) => {
+      const b = FIGHTERS[f.kind].body;
+      return {
+        position: f.body.position,
+        y: f.body.y,
+        radius: b.radius,
+        height: b.height,
+        alive: f.defeatedAt === null,
+      };
+    }),
   );
-  const actors = [{ position: robot.position, y: robot.y, radius: ROBOT.radius }];
-  const carried = stepCarry(world.hand, world.vehicles, robot, cmd, world.board, time);
+  for (const h of flown.hits) {
+    fighters[h.fighter] = applyDamage(fighters[h.fighter], h.damage, h.from, FIGHTERS.robot.attack.knockback, time);
+  }
+
+  fighters = fighters.map((f) => regenerate(f, dt, time));
+
+  const actors = fighters
+    .filter((f) => f.defeatedAt === null)
+    .map((f) => ({ position: f.body.position, y: f.body.y, radius: FIGHTERS[f.kind].body.radius }));
+
+  // No draws: if the last enemy falls, the player wins, even when the robot falls in the same step.
+  let match = world.match;
+  if (match.phase === 'fighting') {
+    const enemies = fighters.slice(1);
+    if (enemies.length > 0 && enemies.every((f) => f.defeatedAt !== null)) match = { phase: 'won', since: time };
+    else if (fighters[0].defeatedAt !== null) match = { phase: 'lost', since: time };
+  }
+
   return {
     ...world,
     time,
-    robot,
-    hand: carried.hand,
+    fighters,
+    hand,
+    match,
     vehicles: stepVehicles(
-      stepTraffic(
-        stepFlights(carried.vehicles, world.board, world.colliders, time),
-        world.board,
-        world.lanes,
-        actors,
-        time,
-        dt,
-      ),
-      world.board,
+      stepTraffic(flown.vehicles, board, world.lanes, actors, time, dt),
+      board,
       world.lanes,
       actors,
       time,

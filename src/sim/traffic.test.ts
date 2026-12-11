@@ -6,9 +6,18 @@ import { buildLanes, laneDirection, lanePoint } from './lanes';
 import { SIM_DT } from './loop';
 import type { Vec2 } from './math';
 import type { Command } from './robot';
-import { createWorld, stepWorld, type World } from './world';
+import { createWorld, stepWorld, withPlayerBody, type World } from './world';
 
-const IDLE: Command = { forward: 0, strafe: 0, run: false, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
+const IDLE: Command = {
+  forward: 0,
+  strafe: 0,
+  run: false,
+  jump: false,
+  grab: false,
+  attack: false,
+  yawDelta: 0,
+  pitchDelta: 0,
+};
 const EAST = -Math.PI / 2;
 const FAR: Vec2 = { x: 0, z: 100 };
 
@@ -40,7 +49,7 @@ function straight(vehicles: Vehicle[]): BoardData {
 }
 
 function withRobot(w: World, at: Vec2): World {
-  return { ...w, robot: { ...w.robot, position: { ...at }, velocity: { x: 0, z: 0 } } };
+  return withPlayerBody(w, { position: { ...at }, velocity: { x: 0, z: 0 } });
 }
 
 function run(w: World, seconds: number, each?: (w: World) => void): World {

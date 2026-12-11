@@ -22,6 +22,9 @@ export class KeyState {
   }
 }
 
+/** Pseudo key code for the left mouse button (held while pointer lock is on). */
+export const MOUSE_LEFT = 'Mouse0';
+
 const axis = (k: KeyState, plus: string, minus: string) => (k.isDown(plus) ? 1 : 0) - (k.isDown(minus) ? 1 : 0);
 
 /** Maps held keys and mouse movement (pixels) to a simulation command. */
@@ -32,6 +35,7 @@ export function commandFromKeys(keys: KeyState, mouseDx: number, mouseDy: number
     run: keys.isDown('ShiftLeft') || keys.isDown('ShiftRight'),
     jump: keys.isDown('Space'),
     grab: keys.isDown('KeyE'),
+    attack: keys.isDown('KeyF') || keys.isDown(MOUSE_LEFT),
     yawDelta: -mouseDx * sensitivity,
     pitchDelta: -mouseDy * sensitivity,
   };

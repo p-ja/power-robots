@@ -3,9 +3,18 @@ import { board1 } from '../boards/board1';
 import { pushOutOfRect } from './collision';
 import { SIM_DT } from './loop';
 import type { Command } from './robot';
-import { createWorld, stepWorld, type World } from './world';
+import { createWorld, playerBody, stepWorld, withPlayerBody, type World } from './world';
 
-const RUN_FORWARD: Command = { forward: 1, strafe: 0, run: true, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
+const RUN_FORWARD: Command = {
+  forward: 1,
+  strafe: 0,
+  run: true,
+  jump: false,
+  grab: false,
+  attack: false,
+  yawDelta: 0,
+  pitchDelta: 0,
+};
 const IDLE: Command = { ...RUN_FORWARD, forward: 0, run: false };
 
 function walkFor(world: World, seconds: number): World {
@@ -17,8 +26,8 @@ function walkFor(world: World, seconds: number): World {
 describe('world', () => {
   it('creates robot at board start', () => {
     const w = createWorld(board1);
-    expect(w.robot.position).toEqual(board1.robotStart.position);
-    expect(w.robot.yaw).toBe(board1.robotStart.yaw);
+    expect(playerBody(w).position).toEqual(board1.robotStart.position);
+    expect(playerBody(w).yaw).toBe(board1.robotStart.yaw);
     expect(w.time).toBe(0);
   });
 
@@ -37,31 +46,31 @@ describe('world', () => {
     for (const b of board1.buildings) {
       // Start 10 m right of the building's east wall, facing west (−x).
       let w = createWorld(board1);
-      w = {
-        ...w,
-        robot: { ...w.robot, position: { x: b.center.x + b.width / 2 + 10, z: b.center.z }, yaw: Math.PI / 2 },
-      };
+      w = withPlayerBody(w, { position: { x: b.center.x + b.width / 2 + 10, z: b.center.z }, yaw: Math.PI / 2 });
       w = walkFor(w, 5);
       for (const other of board1.buildings) {
-        expect(pushOutOfRect(w.robot.position, 3 - 1e-6, other), `inside building at ${other.center.x}`).toBeNull();
+        expect(
+          pushOutOfRect(playerBody(w).position, 3 - 1e-6, other),
+          `inside building at ${other.center.x}`,
+        ).toBeNull();
       }
     }
   });
 
   it('cannot leave the board', () => {
     let w = createWorld(board1);
-    w = { ...w, robot: { ...w.robot, position: { x: 0, z: -126 }, yaw: Math.PI / 2 } };
+    w = withPlayerBody(w, { position: { x: 0, z: -126 }, yaw: Math.PI / 2 });
     w = walkFor(w, 30);
-    expect(w.robot.position.x).toBeCloseTo(board1.bounds.minX + 3);
+    expect(playerBody(w).position.x).toBeCloseTo(board1.bounds.minX + 3);
   });
 
   it('lands on the roof of every board1 building', () => {
     for (const b of board1.buildings) {
       let w = createWorld(board1);
-      w = { ...w, robot: { ...w.robot, position: { ...b.center }, y: 15, grounded: false } };
+      w = withPlayerBody(w, { position: { ...b.center }, y: 15, grounded: false });
       for (let i = 0; i < 120; i++) w = stepWorld(w, IDLE, SIM_DT);
-      expect(w.robot.y, `roof at ${b.center.x}, ${b.center.z}`).toBe(b.height);
-      expect(w.robot.grounded).toBe(true);
+      expect(playerBody(w).y, `roof at ${b.center.x}, ${b.center.z}`).toBe(b.height);
+      expect(playerBody(w).grounded).toBe(true);
     }
   });
 });

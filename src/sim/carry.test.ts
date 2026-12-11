@@ -5,9 +5,18 @@ import { CARRY } from './carry';
 import { SIM_DT } from './loop';
 import { type Command, ROBOT } from './robot';
 import { wreckVehicle } from './vehicles';
-import { createWorld, stepWorld, type World } from './world';
+import { createWorld, playerBody, stepWorld, withPlayerBody, type World } from './world';
 
-const IDLE: Command = { forward: 0, strafe: 0, run: false, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
+const IDLE: Command = {
+  forward: 0,
+  strafe: 0,
+  run: false,
+  jump: false,
+  grab: false,
+  attack: false,
+  yawDelta: 0,
+  pitchDelta: 0,
+};
 const GRAB: Command = { ...IDLE, grab: true };
 
 const car = (x: number, z: number): Vehicle => ({ kind: 'car', position: { x, z }, rotation: 0, color: '#f00' });
@@ -17,7 +26,7 @@ const truck = (x: number, z: number): Vehicle => ({ kind: 'truck', position: { x
 function world(vehicles: Vehicle[], robotY = 0): World {
   const board: BoardData = { ...board1, paths: [], buildings: [], vehicles };
   const w = createWorld(board);
-  return { ...w, robot: { ...w.robot, position: { x: 0, z: 0 }, yaw: 0, pitch: 0, y: robotY } };
+  return withPlayerBody(w, { position: { x: 0, z: 0 }, yaw: 0, pitch: 0, y: robotY });
 }
 
 function run(w: World, cmd: Command, seconds: number): World {
@@ -100,7 +109,7 @@ describe('carry', () => {
     let w = run(press(world([car(0, -7)])), IDLE, 0.5);
     w = run(w, { ...IDLE, forward: 1 }, 2);
     const v = w.vehicles[0].pose;
-    const r = w.robot.position;
+    const r = playerBody(w).position;
     expect(Math.hypot(v.position.x - r.x, v.position.z - r.z)).toBeLessThan(6);
     expect(v.y).toBeGreaterThan(5);
   });
@@ -108,6 +117,9 @@ describe('carry', () => {
   it('a robot carrying a truck is slower', () => {
     let w = run(press(world([truck(0, -10)])), IDLE, 1.2);
     w = run(w, { ...IDLE, forward: 1, run: true }, 3);
-    expect(Math.hypot(w.robot.velocity.x, w.robot.velocity.z)).toBeCloseTo(ROBOT.runSpeed * CARRY.truckSpeed, 1);
+    expect(Math.hypot(playerBody(w).velocity.x, playerBody(w).velocity.z)).toBeCloseTo(
+      ROBOT.runSpeed * CARRY.truckSpeed,
+      1,
+    );
   });
 });

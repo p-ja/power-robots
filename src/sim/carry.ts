@@ -138,6 +138,7 @@ export function stepCarry(
           z: f.z * horizontal + robot.velocity.z,
         },
         at: time,
+        by: 0,
       },
     });
     return { hand: { ...h, phase: 'idle', vehicle: null, since: time, thrownAt: time }, vehicles: next };

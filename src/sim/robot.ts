@@ -9,6 +9,7 @@ export interface Command {
   run: boolean;
   jump: boolean; // held; a jump starts only on a fresh press
   grab: boolean; // held; a grab or a throw starts only on a fresh press
+  attack: boolean; // held; a blow starts only on a fresh press
   yawDelta: number; // radians, + = turn left
   pitchDelta: number; // radians, + = look up
 }
@@ -32,6 +33,22 @@ export interface RobotState {
   sinceLanding: number;
 }
 
+/** How a body moves: size, speeds, jump. */
+export interface BodySpec {
+  radius: number;
+  height: number;
+  eyeHeight: number;
+  walkSpeed: number;
+  runSpeed: number;
+  accel: number;
+  decel: number;
+  maxPitch: number;
+  strideLength: number;
+  gravity: number;
+  jumpSpeed: number;
+  airControl: number;
+}
+
 export const ROBOT = {
   radius: 3,
   height: 12,
@@ -45,7 +62,7 @@ export const ROBOT = {
   gravity: 30,
   jumpSpeed: Math.sqrt(2 * 30 * 11), // apex about 11 m: every board1 roof (max 10 m) is reachable
   airControl: 0.3, // share of ground acceleration available in the air
-} as const;
+} as const satisfies BodySpec;
 
 /** `speedScale` slows walking and running (e.g. while carrying a truck). */
 export function stepRobot(
@@ -55,9 +72,10 @@ export function stepRobot(
   solids: Solid[],
   bounds: Bounds,
   speedScale = 1,
+  spec: BodySpec = ROBOT,
 ): RobotState {
   const yaw = state.yaw + cmd.yawDelta;
-  const pitch = clamp(state.pitch + cmd.pitchDelta, -ROBOT.maxPitch, ROBOT.maxPitch);
+  const pitch = clamp(state.pitch + cmd.pitchDelta, -spec.maxPitch, spec.maxPitch);
 
   // Target velocity from input, normalised so diagonals are not faster.
   const f = clamp(cmd.forward, -1, 1);
@@ -69,7 +87,7 @@ export function stepRobot(
   const tlen = Math.hypot(tx, tz);
   const hasInput = tlen > 1e-6;
   if (hasInput) {
-    const top = (cmd.run ? ROBOT.runSpeed : ROBOT.walkSpeed) * speedScale;
+    const top = (cmd.run ? spec.runSpeed : spec.walkSpeed) * speedScale;
     const scale = (top * Math.min(1, tlen)) / tlen;
     tx *= scale;
     tz *= scale;
@@ -82,7 +100,7 @@ export function stepRobot(
   const dvx = tx - vx;
   const dvz = tz - vz;
   const dvLen = Math.hypot(dvx, dvz);
-  const rate = state.grounded ? (hasInput ? ROBOT.accel : ROBOT.decel) : hasInput ? ROBOT.accel * ROBOT.airControl : 0;
+  const rate = state.grounded ? (hasInput ? spec.accel : spec.decel) : hasInput ? spec.accel * spec.airControl : 0;
   const maxChange = rate * dt;
   if (dvLen <= maxChange) {
     vx = tx;
@@ -93,7 +111,7 @@ export function stepRobot(
   }
 
   const moved = { x: state.position.x + vx * dt, z: state.position.z + vz * dt };
-  const { pos, normals } = resolveCollisions(moved, ROBOT.radius, wallsAt(solids, state.y), bounds);
+  const { pos, normals } = resolveCollisions(moved, spec.radius, wallsAt(solids, state.y), bounds);
 
   // Slide: drop the part of the velocity that points into what we hit.
   for (const n of normals) {
@@ -106,15 +124,15 @@ export function stepRobot(
 
   // Vertical: jump from the floor, fall when the floor is lower than the feet, land on the floor.
   let { y, vy, grounded, landingSpeed, sinceLanding } = state;
-  const floor = floorUnder(pos, y, solids, ROBOT.radius);
+  const floor = floorUnder(pos, y, solids, spec.radius);
   if (grounded && cmd.jump && !state.jumpHeld) {
-    vy = ROBOT.jumpSpeed;
+    vy = spec.jumpSpeed;
     grounded = false;
   } else if (grounded && floor < y) {
     grounded = false; // walked off a roof
   }
   if (!grounded) {
-    vy -= ROBOT.gravity * dt;
+    vy -= spec.gravity * dt;
     y += vy * dt;
     if (y <= floor) {
       y = floor;
@@ -130,7 +148,7 @@ export function stepRobot(
   }
 
   const travelled = grounded ? Math.hypot(pos.x - state.position.x, pos.z - state.position.z) : 0;
-  const stridePhase = (state.stridePhase + travelled / ROBOT.strideLength) % 1;
+  const stridePhase = (state.stridePhase + travelled / spec.strideLength) % 1;
 
   return {
     position: pos,

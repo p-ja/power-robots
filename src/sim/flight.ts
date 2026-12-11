@@ -12,6 +12,29 @@ export interface Flight {
   velocity: Vec3;
   /** Simulation time of the throw. */
   at: number;
+  /** Fighter who threw it (index in `World.fighters`); it never hits its thrower. */
+  by: number;
+}
+
+/** Health a thrown vehicle takes from a fighter it hits. */
+export const THROW_DAMAGE = { car: 25, truck: 50 } as const;
+
+/** A thrown vehicle that hit a fighter. */
+export interface FlightHit {
+  fighter: number;
+  damage: number;
+  /** Where the vehicle was when it hit (the fighter is pushed away from here). */
+  from: Vec2;
+}
+
+/** What a thrown vehicle can hit besides the board: fighters' circles, from the feet up to `height`. */
+export interface FlightTarget {
+  position: Vec2;
+  y: number;
+  radius: number;
+  height: number;
+  /** Defeated fighters are not hit. */
+  alive: boolean;
 }
 
 /** Centre of the vehicle's underside at `time`: a plain ballistic arc (same gravity as the robot). */
@@ -24,9 +47,19 @@ export function flightPosition(f: Flight, time: number): Vec3 {
   };
 }
 
-/** Moves thrown vehicles along their arcs; one that hits the ground, a building, the board edge or a vehicle is wrecked there, and so is the vehicle it hit. */
-export function stepFlights(vehicles: VehicleState[], board: BoardData, solids: Solid[], time: number): VehicleState[] {
+/**
+ * Moves thrown vehicles along their arcs; one that hits the ground, a building, the board edge, a vehicle or
+ * a fighter is wrecked there, and so is the vehicle it hit. Fighters hit are listed in `hits`.
+ */
+export function stepFlights(
+  vehicles: VehicleState[],
+  board: BoardData,
+  solids: Solid[],
+  time: number,
+  targets: FlightTarget[] = [],
+): { vehicles: VehicleState[]; hits: FlightHit[] } {
   let next = vehicles;
+  const hits: FlightHit[] = [];
   vehicles.forEach((s, i) => {
     if (s.status !== 'thrown' || !s.flight) return;
     const size = VEHICLE_SIZE[board.vehicles[i].kind];
@@ -59,6 +92,13 @@ export function stepFlights(vehicles: VehicleState[], board: BoardData, solids: 
         : [],
     );
     if (struck.length > 0) hit = true;
+    targets.forEach((t, k) => {
+      if (k === s.flight!.by || !t.alive) return;
+      if (y > t.y + t.height || y + size.height < t.y) return;
+      if (Math.hypot(at.x - t.position.x, at.z - t.position.z) > t.radius + radius) return;
+      hit = true;
+      hits.push({ fighter: k, damage: THROW_DAMAGE[board.vehicles[i].kind], from: { ...at } });
+    });
     if (next === vehicles) next = vehicles.slice();
     const pose = { ...s.pose, position: at, y: Math.max(0, y) };
     if (!hit) {
@@ -70,5 +110,5 @@ export function stepFlights(vehicles: VehicleState[], board: BoardData, solids: 
     next = wreckVehicle(next, i, time);
     for (const j of struck) next = wreckVehicle(next, j, time);
   });
-  return next;
+  return { vehicles: next, hits };
 }

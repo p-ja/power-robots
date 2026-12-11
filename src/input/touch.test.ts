@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import type { Command } from '../sim/robot';
 import { mergeCommands, roleForPoint, TOUCH, TouchState } from './touch';
 
-const idle: Command = { forward: 0, strafe: 0, run: false, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
+const idle: Command = {
+  forward: 0,
+  strafe: 0,
+  run: false,
+  jump: false,
+  grab: false,
+  attack: false,
+  yawDelta: 0,
+  pitchDelta: 0,
+};
 
 /** A touch state with the stick finger (id 1) put down at (200, 500). */
 function withStick(): TouchState {
@@ -133,6 +142,21 @@ describe('TouchState grab', () => {
   });
 });
 
+describe('TouchState attack', () => {
+  it('attack finger holds attack until lifted, without grabbing', () => {
+    const t = new TouchState();
+    t.down(3, 900, 400, 'attack');
+    const c = t.takeCommand();
+    expect(c.attack).toBe(true);
+    expect(c.grab).toBe(false);
+    t.up(3);
+    expect(t.takeCommand().attack).toBe(false);
+    t.down(4, 900, 400, 'attack');
+    t.clear();
+    expect(t.takeCommand().attack).toBe(false);
+  });
+});
+
 describe('mergeCommands', () => {
   it('ORs grab', () => {
     expect(mergeCommands({ ...idle, grab: true }, idle).grab).toBe(true);
@@ -140,13 +164,23 @@ describe('mergeCommands', () => {
   });
 
   it('sums movement clamped to -1..1, ORs buttons, sums look', () => {
-    const a: Command = { forward: 1, strafe: -0.5, run: false, jump: true, grab: false, yawDelta: 0.1, pitchDelta: 0 };
+    const a: Command = {
+      forward: 1,
+      strafe: -0.5,
+      run: false,
+      jump: true,
+      grab: false,
+      attack: false,
+      yawDelta: 0.1,
+      pitchDelta: 0,
+    };
     const b: Command = {
       forward: 1,
       strafe: -0.75,
       run: true,
       jump: false,
       grab: false,
+      attack: true,
       yawDelta: 0.2,
       pitchDelta: -0.1,
     };
@@ -155,6 +189,7 @@ describe('mergeCommands', () => {
     expect(m.strafe).toBe(-1);
     expect(m.run).toBe(true);
     expect(m.jump).toBe(true);
+    expect(m.attack).toBe(true);
     expect(m.yawDelta).toBeCloseTo(0.3);
     expect(m.pitchDelta).toBeCloseTo(-0.1);
   });

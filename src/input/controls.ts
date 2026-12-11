@@ -1,5 +1,5 @@
 import type { Command } from '../sim/robot';
-import { commandFromKeys, KeyState } from './keys';
+import { commandFromKeys, KeyState, MOUSE_LEFT } from './keys';
 import { mergeCommands, TouchState } from './touch';
 import { TouchControls } from './touchControls';
 
@@ -34,6 +34,13 @@ export class Controls {
       this.dx += e.movementX;
       this.dy += e.movementY;
     });
+    // Left button punches while the pointer is locked (the click that locks it does not).
+    document.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && document.pointerLockElement === canvas) this.keys.press(MOUSE_LEFT);
+    });
+    document.addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.keys.release(MOUSE_LEFT);
+    });
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyV') {
         if (!e.repeat) this.onToggleView();
@@ -47,6 +54,13 @@ export class Controls {
       this.keys.clear();
       this.touch.clear();
     });
+  }
+
+  /** Lets go of the pointer and every held key (e.g. while the defeat screen shows). */
+  release(): void {
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+    this.keys.clear();
+    this.touch.clear();
   }
 
   /** Command for one simulation step; mouse and finger look are consumed by the first call. */

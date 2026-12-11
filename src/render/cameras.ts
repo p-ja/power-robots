@@ -9,6 +9,8 @@ const BOB_VERTICAL = { walk: 0.35, run: 0.6 };
 const BOB_SIDE = { walk: 0.15, run: 0.25 };
 /** Camera dip after a landing: depth per m/s of falling speed, its cap (m) and how long it lasts (s). */
 const LANDING_DIP = { perSpeed: 0.1, max: 2.5, duration: 0.35 };
+/** Camera after a defeat: how far back and up it ends (m) and how long it takes to get there (s). */
+const DEFEAT_CAMERA = { back: 22, up: 12, time: 1.5 };
 
 /** Owns the first-person and top-down cameras and which one is active. */
 export class CameraRig {
@@ -70,6 +72,28 @@ export class CameraRig {
       z + right.z * side,
     );
     this.fpp.rotation.set(pitch, yaw, 0);
+  }
+
+  /**
+   * After the robot is defeated: the camera leaves its eyes, backs off and rises over `seconds`,
+   * looking down at where the robot stood (so its body is seen falling apart).
+   */
+  updateDefeat(robot: RobotState, seconds: number): void {
+    const u = clamp(seconds / DEFEAT_CAMERA.time, 0, 1);
+    const k = u * u * (3 - 2 * u);
+    const back = DEFEAT_CAMERA.back * k;
+    const f = { x: -Math.sin(robot.yaw), z: -Math.cos(robot.yaw) };
+    this.fpp.position.set(
+      robot.position.x - f.x * back,
+      robot.y + ROBOT.eyeHeight + DEFEAT_CAMERA.up * k,
+      robot.position.z - f.z * back,
+    );
+    const target = new THREE.Vector3(
+      robot.position.x + f.x * 6 * (1 - k),
+      robot.y + 5 * k + ROBOT.eyeHeight * (1 - k),
+      robot.position.z + f.z * 6 * (1 - k),
+    );
+    this.fpp.lookAt(target);
   }
 
   resize(aspect: number): void {

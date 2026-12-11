@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commandFromKeys, KeyState } from './keys';
+import { commandFromKeys, KeyState, MOUSE_LEFT } from './keys';
 
 function keys(...codes: string[]): KeyState {
   const k = new KeyState();
@@ -18,6 +18,11 @@ describe('commandFromKeys', () => {
   it('E maps to grab', () => {
     expect(commandFromKeys(keys('KeyE'), 0, 0).grab).toBe(true);
     expect(commandFromKeys(keys(), 0, 0).grab).toBe(false);
+  });
+  it('F and the left mouse button map to attack', () => {
+    expect(commandFromKeys(keys('KeyF'), 0, 0).attack).toBe(true);
+    expect(commandFromKeys(keys(MOUSE_LEFT), 0, 0).attack).toBe(true);
+    expect(commandFromKeys(keys('KeyE'), 0, 0).attack).toBe(false);
   });
   it('Shift sets run', () => {
     expect(commandFromKeys(keys('ShiftLeft'), 0, 0).run).toBe(true);

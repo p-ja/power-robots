@@ -1,21 +1,32 @@
 import { board1 } from './boards/board1';
 import { Controls } from './input/controls';
-import { createArms, createRobotBody } from './render/arms';
+import { createArms, createRobotBody, punchPose } from './render/arms';
 import { buildBoard } from './render/board';
 import { CameraRig } from './render/cameras';
 import { buildDetails } from './render/details';
+import { createDragon } from './render/dragon';
 import { buildFields } from './render/fields';
+import { Hud, type HudState } from './render/hud';
 import { createScene } from './render/scene';
 import { armPose, holdMatrix, lift } from './render/carry';
 import { createHelicopter } from './render/helicopter';
 import { lerpPose } from './render/pose';
 import { createVehicleModels } from './render/vehicles';
 import { helicopterPose } from './sim/helicopter';
+import { applyDamage } from './sim/combat';
 import { floorUnder } from './sim/collision';
+import { createFighter, FIGHTERS, type FighterKind } from './sim/fighters';
 import { FixedStepLoop, SIM_DT } from './sim/loop';
 import { ROBOT } from './sim/robot';
-import { createWorld, stepWorld } from './sim/world';
+import { createWorld, stepWorld, withPlayerBody, type World } from './sim/world';
 import * as THREE from 'three';
+
+/** Seconds the victory text stays before the board resets. */
+const VICTORY_TIME = 3;
+/** Seconds after a defeat before the "try again" button shows. */
+const RETRY_AFTER = 1.5;
+/** How long the red flash lasts after the player is hit (s). */
+const HURT_TIME = 0.4;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const { renderer, scene } = createScene(canvas);
@@ -35,14 +46,56 @@ const helicopter = createHelicopter();
 scene.add(helicopter.group);
 const vehicles = createVehicleModels(board1);
 scene.add(vehicles.group);
+// One model per board enemy, same order as `world.fighters` after the player.
+const enemyModels = board1.enemies.map(() => createDragon());
+for (const m of enemyModels) scene.add(m.group);
 const sceneFog = scene.fog;
 const heldMatrix = new THREE.Matrix4();
+const anchor = new THREE.Vector3();
 
-let world = createWorld(board1);
-let prevRobot = world.robot;
-let prevVehicles = world.vehicles;
+/** Defeated-enemy counts, kept in the browser between visits (if it lets us). */
+const COUNT_KEY = (kind: FighterKind) => `power-robots.defeated.${kind}`;
+function readCount(kind: FighterKind): number {
+  try {
+    return Number(localStorage.getItem(COUNT_KEY(kind))) || 0;
+  } catch {
+    return 0;
+  }
+}
+function writeCount(kind: FighterKind, n: number): void {
+  try {
+    localStorage.setItem(COUNT_KEY(kind), String(n));
+  } catch {
+    // Private mode or blocked storage: the count lives only until the page closes.
+  }
+}
+const defeated: Record<string, number> = {};
+for (const e of board1.enemies) defeated[e.kind] = readCount(e.kind);
+
+const newSeed = () => (Math.random() * 0x100000000) >>> 0;
+let world: World = createWorld(board1, newSeed());
+let prev: World = world;
 const loop = new FixedStepLoop();
 let lastTime = performance.now();
+
+function reset(seed: number): void {
+  world = createWorld(board1, seed);
+  prev = world;
+  document.body.classList.remove('defeat');
+}
+
+function retry(): void {
+  if (world.match.phase === 'lost') reset(world.seed); // same enemy, same spot
+}
+const hud = new Hud(retry);
+window.addEventListener('keydown', (e) => {
+  if (
+    (e.code === 'Enter' || e.code === 'Space') &&
+    world.match.phase === 'lost' &&
+    world.time - world.match.since >= RETRY_AFTER
+  )
+    retry();
+});
 
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -53,12 +106,29 @@ renderer.setAnimationLoop((now: number) => {
   const frameDt = (now - lastTime) / 1000;
   lastTime = now;
   const alpha = loop.advance(frameDt, (dt) => {
-    prevRobot = world.robot;
-    prevVehicles = world.vehicles;
+    const before = world.match.phase;
+    prev = world;
     world = stepWorld(world, controls.takeCommand(), dt);
+    if (before === 'fighting' && world.match.phase === 'won') {
+      for (const f of world.fighters.slice(1)) {
+        defeated[f.kind] = (defeated[f.kind] ?? 0) + 1;
+        writeCount(f.kind, defeated[f.kind]);
+      }
+    }
+    if (before === 'fighting' && world.match.phase === 'lost') {
+      controls.release();
+      document.body.classList.add('defeat');
+    }
+    if (world.match.phase === 'won' && world.time - world.match.since >= VICTORY_TIME) reset(newSeed());
   });
-  rig.updateFpp(prevRobot, world.robot, alpha, controls.pendingLook());
   const t = world.time + alpha * SIM_DT;
+  const player = world.fighters[0];
+  const prevPlayer = prev.fighters[0];
+  const lost = world.match.phase === 'lost';
+  const sinceLoss = lost ? t - world.match.since : 0;
+  if (lost) rig.updateDefeat(player.body, sinceLoss);
+  else rig.updateFpp(prevPlayer.body, player.body, alpha, controls.pendingLook());
+
   helicopter.update(helicopterPose(board1.helicopterRoute, t), t);
   const hand = world.hand;
   const heldKind = hand.vehicle === null ? null : board1.vehicles[hand.vehicle].kind;
@@ -66,7 +136,7 @@ renderer.setAnimationLoop((now: number) => {
   if (hand.vehicle !== null && heldKind !== null) {
     if (rig.isTopView) {
       // From above: where the simulation holds it, over the robot.
-      const p = lerpPose(prevVehicles[hand.vehicle].pose, world.vehicles[hand.vehicle].pose, alpha);
+      const p = lerpPose(prev.vehicles[hand.vehicle].pose, world.vehicles[hand.vehicle].pose, alpha);
       heldMatrix.compose(
         new THREE.Vector3(p.position.x, p.y ?? 0, p.position.z),
         new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotation),
@@ -75,18 +145,47 @@ renderer.setAnimationLoop((now: number) => {
     } else holdMatrix(heldMatrix, rig.fpp, heldKind);
     held = { index: hand.vehicle, matrix: heldMatrix, lift: lift(hand, heldKind, t) };
   }
-  vehicles.update(prevVehicles, world.vehicles, alpha, t, held);
-  const r = world.robot;
+  vehicles.update(prev.vehicles, world.vehicles, alpha, t, held);
+  const r = player.body;
   const speed01 = Math.min(1, Math.hypot(r.velocity.x, r.velocity.z) / ROBOT.walkSpeed);
-  arms.update(r, speed01, armPose(hand, heldKind, t));
-  arms.group.visible = !rig.isTopView;
+  arms.update(r, speed01, armPose(hand, heldKind, t), punchPose(player.attack, t));
+  arms.group.visible = !rig.isTopView && !lost;
   body.update(
-    prevRobot.position.x + (r.position.x - prevRobot.position.x) * alpha,
-    prevRobot.y + (r.y - prevRobot.y) * alpha,
-    prevRobot.position.z + (r.position.z - prevRobot.position.z) * alpha,
+    prevPlayer.body.position.x + (r.position.x - prevPlayer.body.position.x) * alpha,
+    prevPlayer.body.y + (r.y - prevPlayer.body.y) * alpha,
+    prevPlayer.body.position.z + (r.position.z - prevPlayer.body.position.z) * alpha,
     r.yaw,
     rig.isTopView,
+    player.defeatedAt === null ? null : t - player.defeatedAt,
   );
+
+  // Enemies and their bars.
+  let enemyBar: HudState['enemy'] = null;
+  enemyModels.forEach((m, k) => {
+    const f = world.fighters[k + 1];
+    m.update(prev.fighters[k + 1], f, alpha, t);
+    if (f.defeatedAt !== null || enemyBar) return;
+    m.barAnchor(anchor).project(rig.active);
+    if (anchor.z > 1 || Math.abs(anchor.x) > 1.2 || Math.abs(anchor.y) > 1.2) return;
+    enemyBar = {
+      name: FIGHTERS[f.kind].name,
+      health: f.health / FIGHTERS[f.kind].maxHealth,
+      x: ((anchor.x + 1) / 2) * window.innerWidth,
+      y: ((1 - anchor.y) / 2) * window.innerHeight,
+    };
+  });
+
+  const won = world.match.phase === 'won';
+  const winner = won ? world.fighters.find((f, i) => i > 0 && f.defeatedAt !== null) : undefined;
+  hud.update({
+    player: player.health / FIGHTERS.robot.maxHealth,
+    defeated: Object.values(defeated).reduce((a, b) => a + b, 0),
+    enemy: enemyBar,
+    banner: winner ? `${FIGHTERS[winner.kind].name} pokonany` : null,
+    red: lost ? Math.min(1, sinceLoss / 1) : 0,
+    hurt: lost ? 0 : Math.max(0, 1 - (t - player.hitAt) / HURT_TIME),
+    showRetry: lost && sinceLoss >= RETRY_AFTER,
+  });
 
   // The top view looks from far above; fog would wash it out.
   scene.fog = rig.isTopView ? null : sceneFog;
@@ -106,12 +205,26 @@ if (import.meta.env.DEV) {
       teleport(x: number, z: number, yaw: number, pitch = 0) {
         const position = { x, z };
         const y = floorUnder(position, Infinity, world.colliders, ROBOT.radius);
-        world = {
-          ...world,
-          robot: { ...world.robot, position, velocity: { x: 0, z: 0 }, yaw, pitch, y, vy: 0, grounded: true },
-        };
-        prevRobot = world.robot;
-        prevVehicles = world.vehicles;
+        world = withPlayerBody(world, { position, velocity: { x: 0, z: 0 }, yaw, pitch, y, vy: 0, grounded: true });
+        prev = world;
+      },
+      /** Puts enemy `index` (1 = the first) at (x, z) on the ground, facing `yaw`. */
+      teleportEnemy(x: number, z: number, yaw: number, index = 1) {
+        const fighters = world.fighters.slice();
+        const f = fighters[index];
+        fighters[index] = { ...createFighter(f.kind, { x, z }, yaw), health: f.health };
+        world = { ...world, fighters };
+        prev = world;
+      },
+      /** Takes `amount` health from fighter `index` (0 = the player). */
+      damage(index: number, amount: number) {
+        const fighters = world.fighters.slice();
+        const f = fighters[index];
+        fighters[index] = applyDamage(f, amount, f.body.position, 0, world.time);
+        world = { ...world, fighters };
+      },
+      reset(seed = world.seed) {
+        reset(seed);
       },
     },
   });

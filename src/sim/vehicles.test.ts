@@ -15,7 +15,7 @@ import {
   wreckVehicle,
   type VehicleState,
 } from './vehicles';
-import { createWorld, stepWorld } from './world';
+import { createWorld, stepWorld, withPlayerBody } from './world';
 
 const board: BoardData = {
   ...board1,
@@ -26,7 +26,16 @@ const lanes = buildLanes(board);
 const lanes1 = buildLanes(board1);
 const fresh = () => createVehicles(board, lanes);
 const robotAt = (x: number, z: number, y = 0) => [{ position: { x, z }, y, radius: 3 }];
-const IDLE: Command = { forward: 0, strafe: 0, run: false, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
+const IDLE: Command = {
+  forward: 0,
+  strafe: 0,
+  run: false,
+  jump: false,
+  grab: false,
+  attack: false,
+  yawDelta: 0,
+  pitchDelta: 0,
+};
 
 describe('vehicles', () => {
   it('start intact', () => {
@@ -60,7 +69,7 @@ describe('vehicles', () => {
     const i = board1.vehicles.findIndex((v) => v.kind === 'car');
     const car = board1.vehicles[i];
     let w = createWorld(board1);
-    w = { ...w, robot: { ...w.robot, position: { ...car.position }, y: 15, grounded: false } };
+    w = withPlayerBody(w, { position: { ...car.position }, y: 15, grounded: false });
     w = stepWorld(w, IDLE, SIM_DT);
     expect(w.vehicles[i].status).toBe('intact');
     for (let k = 0; k < 60; k++) w = stepWorld(w, IDLE, SIM_DT);

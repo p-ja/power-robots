@@ -98,6 +98,14 @@ export interface HelicopterRoute {
   phase: number;
 }
 
+export type EnemyKind = 'dragon';
+
+/** An opponent the board puts up: it appears at a random spot at least `minDistance` metres from the robot's start. */
+export interface EnemySpawn {
+  kind: EnemyKind;
+  minDistance: number;
+}
+
 export interface Bounds {
   minX: number;
   maxX: number;
@@ -118,5 +126,6 @@ export interface BoardData {
   decorations: Decoration[];
   vehicles: Vehicle[];
   robotStart: { position: Vec2; yaw: number };
+  enemies: EnemySpawn[];
   helicopterRoute: HelicopterRoute;
 }

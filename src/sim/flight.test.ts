@@ -5,9 +5,18 @@ import { type Flight, flightPosition } from './flight';
 import { SIM_DT } from './loop';
 import type { Command } from './robot';
 import type { VehicleState } from './vehicles';
-import { createWorld, stepWorld, type World } from './world';
+import { createWorld, playerBody, stepWorld, withPlayerBody, type World } from './world';
 
-const IDLE: Command = { forward: 0, strafe: 0, run: false, jump: false, grab: false, yawDelta: 0, pitchDelta: 0 };
+const IDLE: Command = {
+  forward: 0,
+  strafe: 0,
+  run: false,
+  jump: false,
+  grab: false,
+  attack: false,
+  yawDelta: 0,
+  pitchDelta: 0,
+};
 const GRAB: Command = { ...IDLE, grab: true };
 
 const car = (x: number, z: number): Vehicle => ({ kind: 'car', position: { x, z }, rotation: 0, color: '#f00' });
@@ -25,7 +34,7 @@ const wall = (centerZ: number, depth: number): Building => ({
 function world(vehicles: Vehicle[], x = 0, yaw = 0): World {
   const board: BoardData = { ...board1, paths: [], buildings: [], vehicles };
   const w = createWorld(board);
-  return { ...w, robot: { ...w.robot, position: { x, z: 0 }, yaw, pitch: 0 } };
+  return withPlayerBody(w, { position: { x, z: 0 }, yaw, pitch: 0 });
 }
 
 function run(w: World, cmd: Command, seconds: number): World {
@@ -40,13 +49,13 @@ const press = (w: World) => stepWorld(stepWorld(w, GRAB, SIM_DT), IDLE, SIM_DT);
 const grabbed = (w: World) => run(press(w), IDLE, 1.1);
 
 /** Throws what the robot holds, looking at `pitch`, and lets it fly for 3 s. */
-const thrown = (w: World, pitch = 0) => run(press({ ...w, robot: { ...w.robot, pitch } }), IDLE, 3);
+const thrown = (w: World, pitch = 0) => run(press(withPlayerBody(w, { pitch })), IDLE, 3);
 
 const distFromRobot = (w: World, v: VehicleState) =>
-  Math.hypot(v.pose.position.x - w.robot.position.x, v.pose.position.z - w.robot.position.z);
+  Math.hypot(v.pose.position.x - playerBody(w).position.x, v.pose.position.z - playerBody(w).position.z);
 
 describe('flightPosition', () => {
-  const f: Flight = { from: { x: 1, y: 8, z: 2 }, velocity: { x: 10, y: 15, z: -5 }, at: 3 };
+  const f: Flight = { from: { x: 1, y: 8, z: 2 }, velocity: { x: 10, y: 15, z: -5 }, at: 3, by: 0 };
 
   it('starts at the throw point', () => {
     expect(flightPosition(f, 3)).toEqual({ x: 1, y: 8, z: 2 });
@@ -147,7 +156,7 @@ describe('thrown vehicles', () => {
 
   it('a thrown wreck respawns at its board spot', () => {
     const w = thrown(grabbed(world([car(0, -7)])));
-    const away = run({ ...w, robot: { ...w.robot, position: { x: 150, z: 100 } } }, IDLE, 10);
+    const away = run(withPlayerBody(w, { position: { x: 150, z: 100 } }), IDLE, 10);
     expect(away.vehicles[0]).toMatchObject({ status: 'intact', pose: { position: { x: 0, z: -7 }, rotation: 0 } });
     expect(away.vehicles[0].pose.y).toBeUndefined();
     expect(away.vehicles[0].flight).toBeUndefined();

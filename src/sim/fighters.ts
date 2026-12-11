@@ -1,0 +1,117 @@
+import type { EnemyKind } from '../boards/types';
+import type { Vec2 } from './math';
+import { type BodySpec, ROBOT, type RobotState } from './robot';
+
+// Everyone who fights: the player's robot and the enemies. Same body, health and blow for all,
+// so a second player can later take over any of them.
+
+export type FighterKind = 'robot' | EnemyKind;
+
+/** A blow: a wind-up, the strike at its end, then a pause before the next one. */
+export interface AttackSpec {
+  /** Seconds from the press to the strike. */
+  windup: number;
+  /** Seconds after the strike before a new blow can start. */
+  recover: number;
+  damage: number;
+  /** Farthest the target's circle may be from the attacker's centre (m). */
+  reach: number;
+  /** Widest angle between the attacker's view and the direction to the target (rad). */
+  cone: number;
+  /** Largest height difference between the two fighters' feet (m). */
+  maxDrop: number;
+  /** Speed the target is pushed away with (m/s). */
+  knockback: number;
+}
+
+export interface FighterSpec {
+  /** Shown to the player (Polish). */
+  name: string;
+  body: BodySpec;
+  maxHealth: number;
+  attack: AttackSpec;
+  /** Health won back: `rate` per second, from `delay` seconds after the last blow taken; null = never. */
+  regen: { delay: number; rate: number } | null;
+  /** Fastest the computer turns this fighter (rad/s). */
+  turnRate: number;
+}
+
+const DRAGON_BODY: BodySpec = {
+  ...ROBOT,
+  radius: 5,
+  height: 11,
+  eyeHeight: 10,
+  walkSpeed: 6,
+  runSpeed: 10,
+  accel: 14,
+  decel: 18,
+  strideLength: 9,
+  jumpSpeed: 0,
+};
+
+export const FIGHTERS: Record<FighterKind, FighterSpec> = {
+  robot: {
+    name: 'Robot',
+    body: ROBOT,
+    maxHealth: 100,
+    attack: { windup: 0.15, recover: 0.35, damage: 10, reach: 9, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    regen: { delay: 5, rate: 0.5 },
+    turnRate: 3,
+  },
+  dragon: {
+    name: 'Smok',
+    body: DRAGON_BODY,
+    maxHealth: 150,
+    attack: { windup: 0.6, recover: 0.8, damage: 25, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    regen: null,
+    turnRate: 1.5,
+  },
+};
+
+export type AttackPhase = 'idle' | 'windup' | 'recover';
+
+export interface AttackState {
+  phase: AttackPhase;
+  /** Simulation time the current phase started. */
+  since: number;
+  /** Whether `attack` was held in the previous step (so holding it does not repeat). */
+  held: boolean;
+  /** Which arm or paw the current or last blow uses; alternates. */
+  side: 'left' | 'right';
+  /** Time of the last strike (−∞ = never); drives the blow's animation. */
+  struckAt: number;
+}
+
+export interface Fighter {
+  kind: FighterKind;
+  body: RobotState;
+  health: number;
+  attack: AttackState;
+  /** Time of the last blow or hit taken (−∞ = never): flash, regeneration delay. */
+  hitAt: number;
+  /** Time health reached 0; null while fighting. */
+  defeatedAt: number | null;
+}
+
+export function createFighter(kind: FighterKind, position: Vec2, yaw: number): Fighter {
+  return {
+    kind,
+    body: {
+      position: { ...position },
+      velocity: { x: 0, z: 0 },
+      yaw,
+      pitch: 0,
+      stridePhase: 0,
+      y: 0,
+      vy: 0,
+      grounded: true,
+      jumpHeld: false,
+      landingSpeed: 0,
+      sinceLanding: 10,
+    },
+    health: FIGHTERS[kind].maxHealth,
+    attack: { phase: 'idle', since: 0, held: false, side: 'right', struckAt: -Infinity },
+    hitAt: -Infinity,
+    defeatedAt: null,
+  };
+}

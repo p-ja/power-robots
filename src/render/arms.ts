@@ -1,6 +1,20 @@
 import * as THREE from 'three';
+import { type AttackState, FIGHTERS } from '../sim/fighters';
 import { ROBOT, type RobotState } from '../sim/robot';
 import type { ArmPose } from './carry';
+import { debrisPose, debrisSeed, type HalfSize, type PartPose } from './debris';
+
+/** How long the fist takes to come back after a punch lands (s). */
+const PUNCH_BACK = 0.25;
+
+/** How far each fist is out, 0…1: forward during the wind-up, back after the strike. */
+export function punchPose(a: AttackState, time: number): { left: number; right: number } {
+  let out = 0;
+  if (a.phase === 'windup') out = Math.min(1, (time - a.since) / FIGHTERS.robot.attack.windup);
+  else if (time - a.struckAt < PUNCH_BACK) out = 1 - (time - a.struckAt) / PUNCH_BACK;
+  out = Math.max(0, out);
+  return a.side === 'left' ? { left: out, right: 0 } : { left: 0, right: out };
+}
 
 const METAL = '#7d93b5';
 const ACCENT = '#ffc83d';
@@ -31,7 +45,7 @@ function arm(side: 1 | -1): THREE.Group {
 /** Chunky robot forearms fixed to the first-person camera, swinging with the stride and reaching for vehicles. */
 export function createArms(): {
   group: THREE.Group;
-  update(robot: RobotState, speed01: number, pose: ArmPose): void;
+  update(robot: RobotState, speed01: number, pose: ArmPose, punch?: { left: number; right: number }): void;
 } {
   const group = new THREE.Group();
   const left = arm(-1);
@@ -47,7 +61,7 @@ export function createArms(): {
 
   return {
     group,
-    update(robot, speed01, pose) {
+    update(robot, speed01, pose, punch = { left: 0, right: 0 }) {
       // In the air the arms rise and stop swinging; busy hands do not swing either.
       const busy = Math.max(pose.right, pose.both, pose.raise);
       const swing = (robot.grounded ? speed01 : 0) * (1 - busy);
@@ -57,7 +71,7 @@ export function createArms(): {
       // Reaching: the arm goes forward and up; over the head: it points up and leaves the frame upwards.
       const reachR = Math.max(pose.right, pose.both) * (1 - pose.raise);
       const reachL = pose.both * (1 - pose.raise);
-      const place = (a: THREE.Group, side: 1 | -1, reach: number, stride: number) => {
+      const place = (a: THREE.Group, side: 1 | -1, reach: number, stride: number, fist: number) => {
         // A hand busy with a vehicle stays put in the air, so the vehicle (fixed to the camera) stays in it.
         const lift = airLift * (1 - Math.max(reach, pose.raise));
         a.position.x = side * (base.x - 0.3 * reach);
@@ -66,9 +80,15 @@ export function createArms(): {
         a.rotation.x = 0.12 + 0.35 * lift + stride * amp + 0.15 * reach + 1.0 * pose.raise;
         a.rotation.x += side === 1 ? 0.9 * pose.swing : 0;
         a.rotation.y = side * (0.07 + 0.05 * reach);
+        // Punch: the fist shoots forward towards the middle of the view.
+        const p = fist * fist * (3 - 2 * fist);
+        a.position.x -= side * 1.6 * p;
+        a.position.y += 0.9 * p;
+        a.position.z -= 3.2 * p;
+        a.rotation.y -= side * 0.25 * p;
       };
-      place(left, -1, reachL, s);
-      place(right, 1, reachR, -s);
+      place(left, -1, reachL, s, punch.left);
+      place(right, 1, reachR, -s, punch.right);
     },
   };
 }
@@ -79,15 +99,19 @@ export function createArms(): {
  */
 export function createRobotBody(): {
   group: THREE.Group;
-  update(x: number, y: number, z: number, yaw: number, topView: boolean): void;
+  /** `brokenFor`: seconds since the robot was defeated (it falls apart), or null. */
+  update(x: number, y: number, z: number, yaw: number, topView: boolean, brokenFor?: number | null): void;
 } {
   const group = new THREE.Group();
   const materials: THREE.MeshStandardMaterial[] = [];
+  const parts: { mesh: THREE.Mesh; rest: PartPose; half: HalfSize }[] = [];
   const add = (w: number, h: number, d: number, color: string, x: number, y: number, z: number) => {
     const m = part(w, h, d, color);
+    m.rotation.order = 'YXZ';
     m.position.set(x, y, z);
     m.castShadow = true;
     materials.push(m.material as THREE.MeshStandardMaterial);
+    parts.push({ mesh: m, rest: { x, y, z, rx: 0, ry: 0, rz: 0 }, half: { x: w / 2, y: h / 2, z: d / 2 } });
     group.add(m);
   };
   const H = ROBOT.height;
@@ -102,13 +126,19 @@ export function createRobotBody(): {
 
   return {
     group,
-    update(x, y, z, yaw, topView) {
+    update(x, y, z, yaw, topView, brokenFor = null) {
       group.position.set(x, y, z);
       group.rotation.y = yaw;
+      const seen = topView || brokenFor !== null;
       for (const m of materials) {
-        m.colorWrite = topView;
-        m.depthWrite = topView;
+        m.colorWrite = seen;
+        m.depthWrite = seen;
       }
+      parts.forEach((p, i) => {
+        const q = brokenFor === null ? p.rest : debrisPose(p.rest, debrisSeed(2000, i), brokenFor, p.half);
+        p.mesh.position.set(q.x, q.y, q.z);
+        p.mesh.rotation.set(q.rx, q.ry, q.rz);
+      });
     },
   };
 }
