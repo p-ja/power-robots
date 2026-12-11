@@ -31,6 +31,9 @@ Koncepcja smoka: rysunek dziecka (kopia w `docs/smok.jpg`) — ciemnozielono-gra
   **reset planszy z tym samym przeciwnikiem**.
 - **Liczba pokonanych przeciwników jest zapamiętywana**, ale na razie nic od niej nie zależy.
 - Podejście: **A — wspólny „wojownik” w symulacji** (niżej).
+- **Korekta po pierwszym graniu (2026-12-11): „smok jest za mocny”.** Smok osłabiony: 120 życia (było 150),
+  łapa 20 (było 25), zamach 0,8 s (było 0,6), przerwa 1 s (było 0,8). Teraz robot, który tylko stoi i bije,
+  wygrywa z ok. 40/100 życia; kto unika łapy, wygrywa bez trudu. Liczby niżej opisują pierwotne ustawienie.
 - **Trudność:** smok to pierwszy przeciwnik — ma być **dość łatwy**, ale **trzeba unikać łapy**.
   Cios robota nie przerywa zamachu smoka; kto tylko stoi i bije, przegrywa (nieznacznie), kto odskakuje
   przed łapą i wraca — wygrywa wyraźnie. Rzut pojazdem daje przewagę.

@@ -87,7 +87,7 @@ describe('damage, regeneration, separation', () => {
   it('takes health, pushes away and defeats at 0', () => {
     const f = createFighter('dragon', { x: 0, z: -10 }, 0);
     const hit = applyDamage(f, 25, { x: 0, z: 0 }, 6, 2);
-    expect(hit.health).toBe(125);
+    expect(hit.health).toBe(FIGHTERS.dragon.maxHealth - 25);
     expect(hit.hitAt).toBe(2);
     expect(hit.body.velocity.z).toBeCloseTo(-6);
     const done = applyDamage({ ...f, health: 10 }, 25, { x: 0, z: 0 }, 6, 3);
@@ -114,7 +114,7 @@ describe('fighting in the world', () => {
   it('a punch takes 10 from the dragon once per blow', () => {
     let w = frozen(arena());
     w = run(w, HIT, 0.4);
-    expect(w.fighters[1].health).toBe(150 - ROBOT_ATTACK.damage);
+    expect(w.fighters[1].health).toBe(FIGHTERS.dragon.maxHealth - ROBOT_ATTACK.damage);
   });
 
   it('the robot cannot punch while its hand is busy, nor grab during a punch', () => {
@@ -123,7 +123,7 @@ describe('fighting in the world', () => {
     w = run(stepWorld(w, GRAB, SIM_DT), IDLE, 0.1);
     expect(w.hand.phase).toBe('reaching');
     w = run(w, HIT, 0.4);
-    expect(w.fighters[1].health).toBe(150);
+    expect(w.fighters[1].health).toBe(FIGHTERS.dragon.maxHealth);
 
     let v = frozen(arena(2, [car]));
     v = stepWorld(v, HIT, SIM_DT);
@@ -139,13 +139,12 @@ describe('fighting in the world', () => {
     expect(w.fighters[0].health).toBeLessThan(100);
   });
 
-  it('a robot that only stands and punches loses', () => {
-    const w = run(arena(), HIT, 0); // prime
-    let x = w;
+  it('a robot that only stands and punches wins, but only just', () => {
+    let x = arena();
     // Mash: press and release every step pair.
     for (let k = 0; k < 60 * 20 && x.match.phase === 'fighting'; k++) x = stepWorld(x, k % 2 ? IDLE : HIT, SIM_DT);
-    expect(x.match.phase).toBe('lost');
-    expect(x.fighters[1].health).toBeGreaterThan(0);
+    expect(x.match.phase).toBe('won');
+    expect(x.fighters[0].health).toBeLessThanOrEqual(60);
   });
 
   it('defeating the dragon wins; a defeated dragon does not move', () => {
@@ -164,7 +163,7 @@ describe('fighting in the world', () => {
     const fighters = w.fighters.slice();
     fighters[0] = { ...fighters[0], health: 5, attack: { ...fighters[0].attack, phase: 'windup', since: 0 } };
     fighters[1] = { ...fighters[1], health: 5, attack: { ...fighters[1].attack, phase: 'windup', since: 0 } };
-    w = { ...w, time: 0.6, fighters };
+    w = { ...w, time: Math.max(ROBOT_ATTACK.windup, DRAGON_ATTACK.windup), fighters };
     w = stepWorld(w, IDLE, SIM_DT);
     expect(w.fighters[0].defeatedAt).not.toBeNull();
     expect(w.fighters[1].defeatedAt).not.toBeNull();
@@ -198,8 +197,8 @@ describe('thrown vehicles and fighters', () => {
   };
 
   it('a thrown car takes 25, a truck 50', () => {
-    expect(thrownAt('car').fighters[1].health).toBe(125);
-    expect(thrownAt('truck').fighters[1].health).toBe(100);
+    expect(thrownAt('car').fighters[1].health).toBe(FIGHTERS.dragon.maxHealth - 25);
+    expect(thrownAt('truck').fighters[1].health).toBe(FIGHTERS.dragon.maxHealth - 50);
   });
 
   it('never hits its thrower', () => {

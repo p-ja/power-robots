@@ -61,8 +61,8 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
   dragon: {
     name: 'Smok',
     body: DRAGON_BODY,
-    maxHealth: 150,
-    attack: { windup: 0.6, recover: 0.8, damage: 25, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    maxHealth: 120,
+    attack: { windup: 0.8, recover: 1, damage: 20, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
     regen: null,
     turnRate: 1.5,
   },
