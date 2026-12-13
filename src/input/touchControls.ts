@@ -2,7 +2,7 @@ import { roleForPoint, TOUCH, type TouchState } from './touch';
 
 /**
  * On-screen touch controls: a stick wherever the left thumb lands, drag on the right half to look,
- * buttons for jump, punch, grab/throw and the top view. Hidden until the first touch, so mouse and keyboard play as before.
+ * buttons for jump, punch, grab/throw, the top view and music. Hidden until the first touch, so mouse and keyboard play as before.
  */
 export class TouchControls {
   private readonly ring = el('touch-stick-ring');
@@ -12,13 +12,15 @@ export class TouchControls {
     canvas: HTMLCanvasElement,
     private readonly touch: TouchState,
     onToggleView: () => void,
+    onToggleMusic: () => void,
   ) {
     const jump = el('touch-jump', '⤒');
     const grab = el('touch-grab', '✋');
     const attack = el('touch-attack', '✊');
     const view = el('touch-view', 'V');
+    const music = el('touch-music', '♪');
     const layer = el('touch-layer');
-    layer.append(this.ring, this.knob, jump, grab, attack, view);
+    layer.append(this.ring, this.knob, jump, grab, attack, view, music);
     document.body.append(layer);
     this.ring.style.width = this.ring.style.height = `${TOUCH.stickRadius * 2}px`;
 
@@ -43,6 +45,7 @@ export class TouchControls {
       this.touch.down(e.pointerId, e.clientX, e.clientY, 'attack');
     });
     view.addEventListener('pointerdown', () => onToggleView());
+    music.addEventListener('pointerdown', () => onToggleMusic());
 
     // Moves and lifts are tracked on the window: a finger may slide off the element it started on.
     window.addEventListener('pointermove', (e) => {

@@ -23,6 +23,7 @@ Inne komendy:
 | `npm test`                                | testy symulacji (Vitest)                             |
 | `npm run build`                           | sprawdzenie typów i build produkcyjny do `dist/`     |
 | `npm run build && npx vite preview`       | wersja produkcyjna lokalnie (z PWA i trybem offline) |
+| `npm run music`                           | muzyka z ElevenLabs (klucz w `.env`, `ffmpeg`)       |
 | `npm run format` / `npm run format:check` | formatowanie kodu (Prettier)                         |
 
 ### Granie na iPadzie w tej samej sieci
@@ -43,6 +44,7 @@ Vite pokaże adres „Network” (np. `http://192.168.1.20:5173/`) — otwórz g
 | F lub lewy przycisk myszy | ✊                       | cios                   |
 | E                         | ✋                       | chwyć / rzuć pojazd    |
 | V                         | V                        | widok z góry           |
+| M                         | ♪                        | muzyka: wł. / wył.     |
 
 ## Wdrożenie
 

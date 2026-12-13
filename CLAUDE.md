@@ -34,6 +34,7 @@ Później: Rapier (fizyka, faza 2), WebSocket + Node (PvP).
 - `npm run balance` — tabela siły przeciwników (test `src/sim/balance.test.ts`)
 - `npm run build` — build produkcyjny (zawiera typecheck)
 - `npm run icons` — ikony PWA z `public/icon.svg` (PNG trafiają do `public/` i do repo)
+- `npm run music` — utwory z ElevenLabs (`scripts/generate-music.mjs`; klucz w `.env`, wymaga `ffmpeg`; `-- foundry --new` komponuje jeden od nowa i zużywa kredyty)
 - `npm run format` — formatowanie (Prettier, `.prettierrc`: pojedyncze cudzysłowy, 120 znaków); `npm run format:check` — sprawdzenie
 
 ## Zasady architektury (obowiązkowe)
@@ -63,6 +64,8 @@ Układ:
 - `src/input/` — `keys.ts` (testowalne, bez DOM), `touch.ts` (gałka i rozglądanie palcem, bez DOM),
   `touchControls.ts` (DOM: przyciski i gałka na ekranie, widoczne po pierwszym dotyku),
   `controls.ts` (DOM, pointer lock; łączy klawiaturę, mysz i dotyk w jedną komendę).
+- `src/audio/` — `tracks.ts` (lista utworów; pliki i `loops.json` tworzy `npm run music`), `playlist.ts` (losowanie: nigdy ten sam utwór
+  w dwóch kolejnych walkach), `music.ts` (Web Audio: pętla, ściszenie, wyciszenie klawiszem `M`).
 - `src/render/` — `scene.ts`, `board.ts`, `details.ts` (detale i dekoracje, m.in. wejście szkoły), `fields.ts` (boiska), `cameras.ts` (FPP + widok z góry),
   `arms.ts` (ramiona w kadrze, bryła robota), `helicopter.ts`,
   `vehicles.ts` (modele pojazdów z części; trzymany i lecący pojazd), `carry.ts` (gesty ramion i miejsce pojazdu w ręce), `pose.ts` (interpolacja pozy pojazdu), `debris.ts` (lot części po zniszczeniu — czysta funkcja czasu; też rozpad smoka i robota),

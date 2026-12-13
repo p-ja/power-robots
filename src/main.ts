@@ -1,3 +1,6 @@
+import { Music } from './audio/music';
+import { pickTrack } from './audio/playlist';
+import { TRACKS } from './audio/tracks';
 import { board1 } from './boards/board1';
 import type { EnemyKind } from './boards/types';
 import { Controls } from './input/controls';
@@ -75,6 +78,27 @@ const defeated = new Map(ENEMY_ORDER.map((kind) => [kind, Number(load(COUNT_KEY(
 /** The enemy of the next board reset: the same after a defeat, the next in the order after a win. */
 let enemy: EnemyKind = ENEMY_ORDER.find((kind) => kind === load(ENEMY_KEY)) ?? ENEMY_ORDER[0];
 
+// Background music: another track for every fight, also after a retry or a new visit.
+const MUTED_KEY = 'power-robots.muted';
+const TRACK_KEY = 'power-robots.track';
+const music = new Music(load(MUTED_KEY) === '1');
+let lastTrack = load(TRACK_KEY);
+function playNextTrack(): void {
+  const names = TRACKS.map((track) => track.name);
+  lastTrack = pickTrack(names, lastTrack, Math.random());
+  save(TRACK_KEY, lastTrack);
+  music.play(TRACKS[names.indexOf(lastTrack)]);
+}
+playNextTrack();
+document.body.classList.toggle('music-muted', music.muted);
+controls.onToggleMusic = () => {
+  const muted = music.toggleMuted();
+  save(MUTED_KEY, muted ? '1' : '0');
+  document.body.classList.toggle('music-muted', muted);
+};
+for (const gesture of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(gesture, () => music.unlock());
+document.addEventListener('visibilitychange', () => music.setHidden(document.hidden));
+
 const newSeed = () => (Math.random() * 0x100000000) >>> 0;
 let world: World = createWorld(board1, newSeed(), enemy);
 let prev: World = world;
@@ -86,6 +110,7 @@ function reset(seed: number): void {
   prev = world;
   document.body.classList.remove('defeat');
   controls.lockAllowed = true;
+  playNextTrack();
 }
 
 function retry(): void {
@@ -116,6 +141,7 @@ renderer.setAnimationLoop((now: number) => {
     const before = world.match.phase;
     prev = world;
     world = stepWorld(world, controls.takeCommand(), dt);
+    if (before === 'fighting' && world.match.phase !== 'fighting') music.fadeOut();
     if (before === 'fighting' && world.match.phase === 'won') {
       const count = (defeated.get(enemy) ?? 0) + 1;
       defeated.set(enemy, count);
@@ -215,6 +241,7 @@ if (import.meta.env.DEV) {
       scene,
       rig,
       controls,
+      music,
       getWorld: () => world,
       /** Puts the robot at (x, z), standing on whatever roof is there. */
       teleport(x: number, z: number, yaw: number, pitch = 0) {

@@ -11,7 +11,8 @@
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "icons": "pwa-assets-generator",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "music": "node scripts/generate-music.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

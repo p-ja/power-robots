@@ -99,7 +99,8 @@
       #touch-jump,
       #touch-grab,
       #touch-attack,
-      #touch-view {
+      #touch-view,
+      #touch-music {
         position: fixed;
         display: flex;
         align-items: center;
@@ -139,6 +140,17 @@
         height: 64px;
         right: calc(24px + env(safe-area-inset-right));
         top: calc(24px + env(safe-area-inset-top));
+      }
+
+      #touch-music {
+        width: 64px;
+        height: 64px;
+        right: calc(104px + env(safe-area-inset-right));
+        top: calc(24px + env(safe-area-inset-top));
+      }
+      .music-muted #touch-music {
+        opacity: 0.55;
+        text-decoration: line-through;
       }
 
       /* HUD: health bars, counter, victory text, defeat screen. */
@@ -254,7 +266,7 @@
     <div id="hint">
       <span class="mouse"
         >Kliknij, aby sterować robotem<br /><small
-          >WASD · mysz · Shift · Spacja – skok · F / lewy przycisk – cios · E – chwyć / rzuć · V – widok z góry</small
+          >WASD · mysz · Shift · Spacja – skok · F / lewy przycisk – cios · E – chwyć / rzuć · V – widok z góry · M – muzyka</small
         ></span
       >
       <span class="touch"

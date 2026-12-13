@@ -1,0 +1,14 @@
+{
+  "foundry": {
+    "loopStart": 0.25,
+    "loopEnd": 87.67841666666666
+  },
+  "breaker": {
+    "loopStart": 0.25,
+    "loopEnd": 80.25041666666667
+  },
+  "titans": {
+    "loopStart": 0.25,
+    "loopEnd": 94.64491666666666
+  }
+}

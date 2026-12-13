@@ -10,6 +10,7 @@ export class Controls {
   readonly keys = new KeyState();
   readonly touch = new TouchState();
   onToggleView: () => void = () => {};
+  onToggleMusic: () => void = () => {};
   /** Whether a mouse click on the canvas may lock the pointer (off while the defeat screen shows). */
   lockAllowed = true;
   private dx = 0;
@@ -19,7 +20,12 @@ export class Controls {
   constructor(private readonly canvas: HTMLCanvasElement) {
     const hint = document.querySelector<HTMLElement>('#hint');
 
-    new TouchControls(canvas, this.touch, () => this.onToggleView());
+    new TouchControls(
+      canvas,
+      this.touch,
+      () => this.onToggleView(),
+      () => this.onToggleMusic(),
+    );
     canvas.addEventListener('pointerdown', (e) => (this.lastPointerType = e.pointerType));
     canvas.addEventListener('click', () => {
       // Touch plays without pointer lock; only a mouse (or trackpad) click asks for it.
@@ -46,6 +52,10 @@ export class Controls {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyV') {
         if (!e.repeat) this.onToggleView();
+        return;
+      }
+      if (e.code === 'KeyM') {
+        if (!e.repeat) this.onToggleMusic();
         return;
       }
       if (e.code === 'Space') e.preventDefault(); // no page scroll / button press

@@ -1,6 +1,6 @@
 # Muzyka w tle — projekt
 
-Status: do akceptacji. Rozmiar: mała zmiana.
+Status: zaakceptowany 2026-12-13. Rozmiar: mała zmiana.
 
 ## Cel
 
@@ -19,7 +19,7 @@ Poza zakresem: efekty dźwiękowe (SFX), muzyka zależna od przebiegu walki, suw
 
 ## Podejścia
 
-1. **Web Audio, pętla między dwoma punktami (wybrane, propozycja).** Przejście bez przerwy. Koszt: rozpakowany
+1. **Web Audio, pętla między dwoma punktami (wybrane).** Przejście bez przerwy. Koszt: rozpakowany
    utwór zajmuje ok. 45 MB pamięci, więc w pamięci jest tylko bieżący utwór.
 2. **`<audio loop>`.** Najmniej kodu i pamięci, ale w MP3 słychać krótką przerwę przy każdym zapętleniu,
    a na iPadzie nie da się sterować głośnością (brak płynnego ściszania).
@@ -49,8 +49,8 @@ nie trafia do pętli. Głośność utworów jest wyrównana. MP3 128 kb/s: najwy
 
 ## Budowa
 
-- `scripts/generate-music.mjs` (`npm run music`) — prompty, wywołanie API, obróbka `ffmpeg`. Uruchamiany ręcznie.
-- `src/audio/tracks/*.mp3` — gotowe utwory; `src/audio/tracks.ts` — lista i punkty pętli.
+- `scripts/generate-music.mjs` (`npm run music`) — prompty, wywołanie API, szukanie pętli, obróbka `ffmpeg`. Uruchamiany ręcznie.
+- `src/audio/tracks/*.mp3` — gotowe utwory; `src/audio/tracks.ts` — lista; punkty pętli w `loops.json`.
 - `src/audio/playlist.ts` — wybór następnego utworu, czysta funkcja z testami.
 - `src/audio/music.ts` — odtwarzanie (Web Audio): start, ściszenie, pauza, wyciszenie.
 - `src/main.ts` — nowa walka → następny utwór, koniec walki → ściszenie. `src/sim/` bez zmian.

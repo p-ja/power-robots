@@ -30,9 +30,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // The whole game works offline. The limit is raised above the 2 MiB default so a growing bundle
+        // The whole game works offline, music included. The limit is raised above the 2 MiB default so a growing bundle
         // is not silently left out of the offline cache.
-        globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,mp3}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
     }),
