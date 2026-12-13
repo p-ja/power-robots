@@ -122,5 +122,7 @@ export interface BoardData {
   robotStart: { position: Vec2; yaw: number };
   /** The enemy appears at a random spot at least this far (m) from the robot's start. */
   enemyDistance: number;
+  /** Power-up crates: how many, and how far (m) a new one is from the robot and the other crates. */
+  crates: { count: number; minDistance: number };
   helicopterRoute: HelicopterRoute;
 }

@@ -173,6 +173,7 @@ export const board1: BoardData = {
   vehicles: [...cars, ...trucks],
   robotStart: { position: rect(19, 6), yaw: 0 },
   enemyDistance: 120,
+  crates: { count: 3, minDistance: 40 },
   // Phase chosen so that at t = 0 the helicopter is near (−48, −106), where the drawing shows it.
   helicopterRoute: { center: rect(0, -10), radiusX: 170, radiusZ: 100, altitude: 40, period: 30, phase: -1.856 },
 };

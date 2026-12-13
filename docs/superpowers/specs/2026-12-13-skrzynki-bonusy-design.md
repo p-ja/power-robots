@@ -1,6 +1,6 @@
 # Skrzynki z bonusami — projekt
 
-Status: do akceptacji. Rozmiar: mała zmiana. Rysunek dziecka: `docs/skrzynka.jpg`.
+Status: zaakceptowany 2026-12-13. Rozmiar: mała zmiana. Rysunek dziecka: `docs/skrzynka.jpg`.
 
 ## Cel
 

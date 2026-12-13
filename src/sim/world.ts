@@ -6,6 +6,7 @@ import { applyDamage, canHit, regenerate, separate, stepAttack } from './combat'
 import { createFighter, ENEMY_ORDER, type Fighter, FIGHTERS } from './fighters';
 import { stepFlights } from './flight';
 import { buildLanes, type LaneGraph } from './lanes';
+import { boostEffect, type Crates, createCrates, expireBoost, stepCrates } from './powerups';
 import { type Command, type RobotState, stepRobot } from './robot';
 import { spawnPoint } from './spawn';
 import { stepTraffic } from './traffic';
@@ -25,6 +26,8 @@ export interface World {
   hand: Hand;
   /** One per `board.vehicles`, same order. */
   vehicles: VehicleState[];
+  /** Power-up crates. */
+  crates: Crates;
   /** Seconds of simulated time. */
   time: number;
   /** The seed the world was made from (where the enemy appears). */
@@ -45,6 +48,7 @@ export function createWorld(board: BoardData, seed = 1, enemy: EnemyKind = ENEMY
     fighters: [robot, createFighter(enemy, spot.position, spot.yaw)],
     hand: createHand(),
     vehicles: createVehicles(board, lanes),
+    crates: createCrates(board, seed),
     time: 0,
     seed,
     match: { phase: 'fighting', since: 0 },
@@ -69,13 +73,16 @@ export function stepWorld(world: World, cmd: Command, dt: number): World {
 
   // Move and swing.
   const strikes: boolean[] = [];
-  let fighters = world.fighters.map((f, i) => {
+  let fighters = world.fighters.map((fighter, i) => {
+    const f = expireBoost(fighter, time);
     strikes.push(false);
     if (f.defeatedAt !== null) return f;
     const spec = FIGHTERS[f.kind];
     const c = cmds[i];
-    const speedScale = i === 0 ? holdSpeedScale(world.hand, board) : 1;
-    const body = stepRobot(f.body, c, dt, world.colliders, board.bounds, speedScale, spec.body);
+    const boost = boostEffect(f);
+    const speedScale = boost.speed * (i === 0 ? holdSpeedScale(world.hand, board) : 1);
+    const bodySpec = { ...spec.body, gravity: spec.body.gravity * boost.gravity };
+    const body = stepRobot(f.body, c, dt, world.colliders, board.bounds, speedScale, bodySpec);
     const free = i !== 0 || world.hand.phase === 'idle';
     const swing = stepAttack(f.attack, spec.attack, c.attack, time, free);
     strikes[i] = swing.strike;
@@ -86,8 +93,9 @@ export function stepWorld(world: World, cmd: Command, dt: number): World {
   fighters.forEach((f, i) => {
     if (!strikes[i]) return;
     const spec = FIGHTERS[f.kind].attack;
+    const damage = spec.damage * boostEffect(f).damage;
     fighters = fighters.map((t, j) =>
-      j !== i && canHit(f, t) ? applyDamage(t, spec.damage, f.body.position, spec.knockback, time) : t,
+      j !== i && canHit(f, t) ? applyDamage(t, damage, f.body.position, spec.knockback, time) : t,
     );
   });
 
@@ -144,10 +152,13 @@ export function stepWorld(world: World, cmd: Command, dt: number): World {
     else if (fighters[0].defeatedAt !== null) match = { phase: 'lost', since: time };
   }
 
+  const collected = stepCrates(world.crates, fighters, board, time, match.phase === 'fighting');
+
   return {
     ...world,
     time,
-    fighters,
+    fighters: collected.fighters,
+    crates: collected.crates,
     hand,
     match,
     vehicles: stepVehicles(

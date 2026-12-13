@@ -32,7 +32,7 @@ const dodger: Player = (w, k) => {
 
 /** Empty flat board: robot at the origin facing −z, the enemy `distance` metres ahead, facing it. */
 function arena(kind: EnemyKind, distance: number, vehicles: Vehicle[] = []): World {
-  const board: BoardData = { ...board1, paths: [], buildings: [], vehicles };
+  const board: BoardData = { ...board1, paths: [], buildings: [], vehicles, crates: { count: 0, minDistance: 0 } };
   return {
     ...createWorld(board),
     fighters: [createFighter('robot', { x: 0, z: 0 }, 0), createFighter(kind, { x: 0, z: -distance }, Math.PI)],

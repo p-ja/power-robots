@@ -1,5 +1,6 @@
 import type { EnemyKind } from '../boards/types';
 import type { Vec2 } from './math';
+import type { Boost } from './powerups';
 import { type BodySpec, ROBOT, type RobotState } from './robot';
 
 // Everyone who fights: the player's robot and the enemies. Same body, health and blow for all,
@@ -121,6 +122,8 @@ export interface Fighter {
   hitAt: number;
   /** Time health reached 0; null while fighting. */
   defeatedAt: number | null;
+  /** The power-up in use; only robots collect them. */
+  boost: Boost | null;
 }
 
 export function createFighter(kind: FighterKind, position: Vec2, yaw: number): Fighter {
@@ -143,5 +146,6 @@ export function createFighter(kind: FighterKind, position: Vec2, yaw: number): F
     attack: { phase: 'idle', since: 0, held: false, side: 'right', struckAt: -Infinity },
     hitAt: -Infinity,
     defeatedAt: null,
+    boost: null,
   };
 }
