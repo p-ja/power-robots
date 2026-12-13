@@ -1,9 +1,13 @@
-// On-screen overlay drawn in HTML over the canvas: health bars, the defeat counter, the victory text,
+import type { BoostKind } from '../sim/powerups';
+
+// On-screen overlay drawn in HTML over the canvas: health bars, the power-up bar, the defeat counter, the victory text,
 // the red screen and the "try again" button after a defeat. Styles live in index.html.
 
 export interface HudState {
   /** Player's health, 0…1. */
   player: number;
+  /** The active power-up and the share of its time left, 0…1; null = none. */
+  boost: { kind: BoostKind; left: number } | null;
   /** How many enemies the player has defeated so far. */
   defeated: number;
   /** The enemy's bar: name, health 0…1 and where on screen it hangs (CSS px), or null when not shown. */
@@ -17,6 +21,8 @@ export interface HudState {
   showRetry: boolean;
 }
 
+const BOOST_ICONS: Record<BoostKind, string> = { speed: '👟', strength: '💪', jump: '🦘' };
+
 /** Colour of a health bar: green when full, yellow at half, red when nearly empty. */
 export function healthColor(health: number): string {
   const h = Math.max(0, Math.min(1, health));
@@ -25,6 +31,9 @@ export function healthColor(health: number): string {
 
 export class Hud {
   private readonly playerFill: HTMLDivElement;
+  private readonly boost: HTMLDivElement;
+  private readonly boostIcon: HTMLDivElement;
+  private readonly boostFill: HTMLDivElement;
   private readonly count: HTMLDivElement;
   private readonly enemy: HTMLDivElement;
   private readonly enemyName: HTMLDivElement;
@@ -42,6 +51,13 @@ export class Hud {
     bar.append(this.playerFill);
     this.count = div('hud-count');
     top.append(bar, this.count);
+
+    this.boost = div('hud-boost');
+    this.boostIcon = div('hud-boost-icon');
+    const boostBar = div('', 'hud-bar');
+    this.boostFill = div('', 'hud-fill');
+    boostBar.append(this.boostFill);
+    this.boost.append(this.boostIcon, boostBar);
 
     this.enemy = div('hud-enemy');
     this.enemyName = div('hud-enemy-name');
@@ -61,12 +77,17 @@ export class Hud {
       onRetry();
     });
 
-    layer.append(this.hurt, this.red, top, this.enemy, this.banner, this.retry);
+    layer.append(this.hurt, this.red, top, this.boost, this.enemy, this.banner, this.retry);
     document.body.append(layer);
   }
 
   update(s: HudState): void {
     setBar(this.playerFill, s.player);
+    this.boost.style.display = s.boost ? 'flex' : 'none';
+    if (s.boost) {
+      this.boostIcon.textContent = BOOST_ICONS[s.boost.kind];
+      this.boostFill.style.width = `${Math.max(0, Math.min(1, s.boost.left)) * 100}%`;
+    }
     this.count.textContent = `🐉 ${s.defeated}`;
     if (s.enemy) {
       this.enemy.style.display = 'block';

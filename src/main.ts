@@ -7,6 +7,7 @@ import { Controls } from './input/controls';
 import { createArms, createRobotBody, punchPose } from './render/arms';
 import { buildBoard } from './render/board';
 import { CameraRig } from './render/cameras';
+import { createCrateModels } from './render/crates';
 import { buildDetails } from './render/details';
 import { ENEMY_MODELS } from './render/enemies';
 import { buildFields } from './render/fields';
@@ -21,6 +22,7 @@ import { applyDamage } from './sim/combat';
 import { floorUnder } from './sim/collision';
 import { createFighter, ENEMY_ORDER, FIGHTERS, nextEnemy } from './sim/fighters';
 import { FixedStepLoop, SIM_DT } from './sim/loop';
+import { BOOST_TIME, type BoostKind } from './sim/powerups';
 import { ROBOT } from './sim/robot';
 import { createWorld, stepWorld, withPlayerBody, type World } from './sim/world';
 import * as THREE from 'three';
@@ -50,6 +52,8 @@ const helicopter = createHelicopter();
 scene.add(helicopter.group);
 const vehicles = createVehicleModels(board1);
 scene.add(vehicles.group);
+const crates = createCrateModels(board1.crates.count);
+scene.add(crates.group);
 // One model per kind of enemy; only the one being fought is shown.
 const enemyModels = new Map(ENEMY_ORDER.map((kind) => [kind, ENEMY_MODELS[kind]()]));
 for (const m of enemyModels.values()) scene.add(m.group);
@@ -183,6 +187,7 @@ renderer.setAnimationLoop((now: number) => {
     held = { index: hand.vehicle, matrix: heldMatrix, lift: lift(hand, heldKind, t) };
   }
   vehicles.update(prev.vehicles, world.vehicles, alpha, t, held);
+  crates.update(world.crates.list, t);
   const r = player.body;
   const speed01 = Math.min(1, Math.hypot(r.velocity.x, r.velocity.z) / ROBOT.walkSpeed);
   arms.update(r, speed01, armPose(hand, heldKind, t), punchPose(player.attack, t));
@@ -220,6 +225,7 @@ renderer.setAnimationLoop((now: number) => {
   const winner = won ? world.fighters.find((f, i) => i > 0 && f.defeatedAt !== null) : undefined;
   hud.update({
     player: player.health / FIGHTERS.robot.maxHealth,
+    boost: player.boost && { kind: player.boost.kind, left: (player.boost.until - t) / BOOST_TIME },
     defeated: [...defeated.values()].reduce((a, b) => a + b, 0),
     enemy: enemyBar,
     banner: winner ? FIGHTERS[winner.kind].defeatedText : null,
@@ -263,6 +269,12 @@ if (import.meta.env.DEV) {
         const fighters = world.fighters.slice();
         const f = fighters[index];
         fighters[index] = applyDamage(f, amount, f.body.position, 0, world.time);
+        world = { ...world, fighters };
+      },
+      /** Gives the robot a power-up, as if it had collected a crate. */
+      boost(kind: BoostKind) {
+        const fighters = world.fighters.slice();
+        fighters[0] = { ...fighters[0], boost: { kind, until: world.time + BOOST_TIME } };
         world = { ...world, fighters };
       },
       /** Resets the board; `kind` picks the enemy (default: whoever is next). */

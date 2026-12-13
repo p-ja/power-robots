@@ -44,10 +44,10 @@ Produces:
 
 Steps:
 
-- [ ] Failing tests: places (same seed, allowed ground, distance), pickup, respawn elsewhere, each boost's effect alone,
+- [x] Failing tests: places (same seed, allowed ground, distance), pickup, respawn elsewhere, each boost's effect alone,
       replacement, expiry, monsters, end of the fight, defeat, and every line of Review Focus
-- [ ] Implement; `npm test` and `npx tsc --noEmit` pass; `npm run balance` table is unchanged
-- [ ] Commit
+- [x] Implement; `npm test` and `npx tsc --noEmit` pass; `npm run balance` table is unchanged
+- [x] Commit
 
 ## Task 2: Crate model and boost bar
 
@@ -56,7 +56,7 @@ Files: create `src/render/crates.ts`; modify `src/render/hud.ts`, `index.html`, 
 Produces: `createCrateModels(count): { group: THREE.Group; update(crates: Crate[], time: number): void }`,
 `HudState.boost: { kind: BoostKind; left: number } | null` (left 0…1), dev helper `__game.boost(kind)`
 
-- [ ] Model: round blue box, wider lid, purple zigzag stripes on the side, the rim and the top; slow turn
-- [ ] Bar under the health bar, icons 👟 💪 🦘, hidden without a boost
-- [ ] Screenshots: crate from the robot's eyes and from above against `docs/skrzynka.jpg`; bar on desktop and iPad size
-- [ ] `npm test`, `npm run build`, `npm run format:check` pass; commit
+- [x] Model: round blue box, wider lid, purple zigzag stripes on the side, the rim and the top; slow turn
+- [x] Bar under the health bar, icons 👟 💪 🦘, hidden without a boost
+- [x] Screenshots: crate from the robot's eyes and from above against `docs/skrzynka.jpg`; bar on desktop and iPad size
+- [x] `npm test`, `npm run build`, `npm run format:check` pass; commit

@@ -193,6 +193,29 @@
         text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
         white-space: nowrap;
       }
+      #hud-boost {
+        position: absolute;
+        top: calc(58px + env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(38vw, 400px);
+        display: none;
+        align-items: center;
+        gap: 10px;
+      }
+      #hud-boost-icon {
+        font-size: 36px;
+        line-height: 44px;
+        filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+      }
+      #hud-boost .hud-bar {
+        flex: 1;
+        height: 18px;
+      }
+      #hud-boost .hud-fill {
+        background: #8a5cff;
+        transition: none;
+      }
       #hud-enemy {
         position: absolute;
         left: 0;
