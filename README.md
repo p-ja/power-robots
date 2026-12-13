@@ -1,7 +1,7 @@
 # Power Robots
 
 Gra przeglądarkowa 3D o walce wielkich robotów, zaprojektowana przez dziecko. Widok z pierwszej osoby,
-bajkowa grafika, plansza z rysunku (`docs/plansza.jpg`). Pierwszy przeciwnik: smok (`docs/smok.jpg`).
+bajkowa grafika, plansza z rysunku (`docs/plansza.jpg`). Przeciwnicy: smok (`docs/smok.jpg`) i tyranozaur (`docs/tyranozaur.jpg`).
 
 Wersja publiczna: https://power-robots.jankowskipiotr.workers.dev
 

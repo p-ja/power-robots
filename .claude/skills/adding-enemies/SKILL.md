@@ -8,7 +8,8 @@ description: Use when adding a new enemy, monster or opponent to the robot game 
 Każdy kolejny przeciwnik jest **trochę** silniejszy od poprzedniego: cel ok. 1,2×, test dopuszcza 1,1–1,3×.
 Siłę się mierzy (`npm run balance`), nie zgaduje.
 
-Wzór do naśladowania: smok — `src/sim/fighters.ts`, `src/render/dragon.ts`,
+Wzory do naśladowania: smok (cztery łapy) i tyranozaur (dwie nogi, gryzie) — `src/sim/fighters.ts`,
+`src/render/dragon.ts`, `src/render/tyrannosaurus.ts`,
 `docs/superpowers/specs/2026-12-11-przeciwnik-smok-design.md`.
 
 ## 1. Ustalenia
@@ -62,7 +63,7 @@ Nowy plik `src/render/<rodzaj>.ts` z tym samym interfejsem co `createDragon` (`E
   (`SCALE`) **i** `radius`, `height`, `eyeHeight`, `strideLength`, `reach`.
 - Animacja: chód ze `stridePhase`, zamach widoczny przez całe `windup` (to sygnał do uniku), błysk po trafieniu,
   rozpad przez `debrisPose`, pełny powrót do pozy po resecie.
-- Przy drugim modelu wydziel z `dragon.ts` wspólne części (dodawanie brył, rozpad, błysk), zamiast je kopiować.
+- Wspólne części (dodawanie brył, ustawianie, rozpad, błysk) bierz z `createEnemyKit` (`src/render/enemyKit.ts`).
 
 Podłączenie: dopisz model do `ENEMY_MODELS` (`src/render/enemies.ts`), a napis zwycięstwa do `defeatedText`
 w `FIGHTERS`. Licznik `🐉` w `src/render/hud.ts` sumuje wszystkich przeciwników — przy drugim zapytaj o ikonę.

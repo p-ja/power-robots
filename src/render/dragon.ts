@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import type { Fighter } from '../sim/fighters';
 import { FIGHTERS } from '../sim/fighters';
 import type { EnemyModel } from './enemies';
-import { debrisPose, debrisSeed, type HalfSize, type PartPose } from './debris';
+import { createEnemyKit, mergeBoxes } from './enemyKit';
 
 // The dragon from the child's drawing (docs/smok.jpg): dark sea-green, on four legs, two jagged wings,
 // a row of pale spikes along the back and tail, open jaws with white teeth, horns and a big eye.
@@ -21,63 +20,10 @@ const SCALE = 0.5;
 const BAR_HEIGHT = 13 * SCALE;
 /** How long after a strike the paw takes to come back (s). */
 const SLAM_TIME = 0.3;
-/** After defeat: parts lie still, then fade over this many seconds, starting at `FADE_AT`. */
-const FADE_AT = 4;
-const FADE_TIME = 1.5;
-
-interface Part {
-  mesh: THREE.Mesh;
-  rest: PartPose;
-  half?: HalfSize;
-}
 
 export function createDragon(): EnemyModel {
-  const group = new THREE.Group();
-  const model = new THREE.Group(); // turned with the yaw; parts are its direct children
-  model.scale.setScalar(SCALE);
-  group.add(model);
-  const parts: Part[] = [];
-  const materials: THREE.MeshStandardMaterial[] = [];
-
-  const material = (color: string) => {
-    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.05, transparent: true });
-    materials.push(m);
-    return m;
-  };
-  const add = (
-    geometry: THREE.BufferGeometry,
-    color: string,
-    x: number,
-    y: number,
-    z: number,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-    half?: HalfSize,
-  ) => {
-    const mesh = new THREE.Mesh(geometry, material(color));
-    mesh.rotation.order = 'YXZ';
-    mesh.position.set(x, y, z);
-    mesh.rotation.set(rx, ry, rz);
-    mesh.castShadow = true;
-    model.add(mesh);
-    parts.push({ mesh, rest: { x, y, z, rx, ry, rz }, half });
-    return mesh;
-  };
-  const box = (
-    w: number,
-    h: number,
-    d: number,
-    color: string,
-    x: number,
-    y: number,
-    z: number,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-  ) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz, { x: w / 2, y: h / 2, z: d / 2 });
-  const cone = (r: number, h: number, color: string, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) =>
-    add(new THREE.ConeGeometry(r, h, 4), color, x, y, z, rx, ry, rz);
+  const kit = createEnemyKit(SCALE, BAR_HEIGHT);
+  const { group, model, material, add, box, cone } = kit;
 
   // Body: from the chest (z ≈ −2) back to the hips (z ≈ 7).
   box(4, 3.6, 9.5, SKIN, 0, 5.6, 2.5);
@@ -149,53 +95,13 @@ export function createDragon(): EnemyModel {
     }
   }
 
-  const pos = new THREE.Vector3();
-  let defeatedAt: number | null = null;
-
   return {
     group,
-    barAnchor(out) {
-      return out.set(group.position.x, group.position.y + BAR_HEIGHT, group.position.z);
-    },
+    barAnchor: kit.barAnchor,
     update(prev, curr, alpha, time) {
-      const p = prev.body;
+      kit.place(prev, curr, alpha);
+      if (kit.breakUp(curr, time)) return;
       const c = curr.body;
-      pos.set(
-        p.position.x + (c.position.x - p.position.x) * alpha,
-        p.y + (c.y - p.y) * alpha,
-        p.position.z + (c.position.z - p.position.z) * alpha,
-      );
-      group.position.copy(pos);
-      let dy = c.yaw - p.yaw;
-      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      model.rotation.y = p.yaw + dy * alpha;
-
-      // Defeated: every part flies off and lies down, then the whole dragon fades away.
-      if (curr.defeatedAt !== null) {
-        if (defeatedAt !== curr.defeatedAt) defeatedAt = curr.defeatedAt;
-        const t = time - curr.defeatedAt;
-        model.rotation.x = 0;
-        parts.forEach((part, i) => {
-          const q = debrisPose(part.rest, debrisSeed(1000, i), t, part.half);
-          part.mesh.position.set(q.x, q.y, q.z);
-          part.mesh.rotation.set(q.rx, q.ry, q.rz);
-        });
-        const opacity = 1 - Math.min(1, Math.max(0, (t - FADE_AT) / FADE_TIME));
-        for (const m of materials) {
-          m.opacity = opacity;
-          m.emissive.setRGB(0, 0, 0);
-        }
-        group.visible = opacity > 0;
-        return;
-      }
-      if (defeatedAt !== null) {
-        defeatedAt = null;
-        for (const part of parts) {
-          part.mesh.position.set(part.rest.x, part.rest.y, part.rest.z);
-          part.mesh.rotation.set(part.rest.rx, part.rest.ry, part.rest.rz);
-        }
-      }
-      group.visible = true;
 
       // Walk: legs swing in diagonal pairs with the stride.
       const speed = Math.hypot(c.velocity.x, c.velocity.z);
@@ -217,30 +123,7 @@ export function createDragon(): EnemyModel {
       // The head dips into the blow.
       model.rotation.x = -0.06 * raise;
 
-      // Flash when hit.
-      const flash = Math.max(0, 1 - (time - curr.hitAt) / 0.2);
-      for (const m of materials) {
-        m.opacity = 1;
-        m.emissive.setRGB(flash, flash * 0.6, flash * 0.6);
-      }
+      kit.flash(curr, time);
     },
   };
-}
-
-/** Joins box geometries (non-indexed position + normal) into one. */
-function mergeBoxes(geometries: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const parts = geometries.map((g) => g.toNonIndexed());
-  const count = parts.reduce((n, g) => n + g.attributes.position.count, 0);
-  const position = new Float32Array(count * 3);
-  const normal = new Float32Array(count * 3);
-  let offset = 0;
-  for (const g of parts) {
-    position.set(g.attributes.position.array as Float32Array, offset * 3);
-    normal.set(g.attributes.normal.array as Float32Array, offset * 3);
-    offset += g.attributes.position.count;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(position, 3));
-  out.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
-  return out;
 }

@@ -51,6 +51,14 @@ const DRAGON_BODY: BodySpec = {
   jumpSpeed: 0,
 };
 
+const TYRANNOSAURUS_BODY: BodySpec = {
+  ...DRAGON_BODY,
+  radius: 3,
+  height: 8,
+  eyeHeight: 7.5,
+  strideLength: 7,
+};
+
 export const FIGHTERS: Record<FighterKind, FighterSpec> = {
   robot: {
     name: 'Robot',
@@ -70,10 +78,20 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
     regen: null,
     turnRate: 2,
   },
+  // Bites harder than the dragon's paw, but less often.
+  tyrannosaurus: {
+    name: 'Tyranozaur',
+    defeatedText: 'Tyranozaur pokonany',
+    body: TYRANNOSAURUS_BODY,
+    maxHealth: 130,
+    attack: { windup: 0.9, recover: 1.3, damage: 20, reach: 8, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    regen: null,
+    turnRate: 2,
+  },
 };
 
 /** Enemies from the weakest to the strongest; each is only a little stronger than the one before (balance.test.ts). */
-export const ENEMY_ORDER: readonly EnemyKind[] = ['dragon'];
+export const ENEMY_ORDER: readonly EnemyKind[] = ['dragon', 'tyrannosaurus'];
 
 /** Who comes after `kind` is defeated: the next in the order, after the last the first again. */
 export function nextEnemy<K>(kind: K, order: readonly K[]): K {
