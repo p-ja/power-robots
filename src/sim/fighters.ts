@@ -68,6 +68,9 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
   },
 };
 
+/** Enemies from the weakest to the strongest; each is only a little stronger than the one before (balance.test.ts). */
+export const ENEMY_ORDER: readonly EnemyKind[] = ['dragon'];
+
 export type AttackPhase = 'idle' | 'windup' | 'recover';
 
 export interface AttackState {

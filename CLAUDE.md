@@ -30,6 +30,7 @@ Później: Rapier (fizyka, faza 2), WebSocket + Node (PvP).
 - `npm install` — zależności
 - `npm run dev` — serwer deweloperski
 - `npm test` — testy symulacji
+- `npm run balance` — tabela siły przeciwników (test `src/sim/balance.test.ts`)
 - `npm run build` — build produkcyjny (zawiera typecheck)
 - `npm run icons` — ikony PWA z `public/icon.svg` (PNG trafiają do `public/` i do repo)
 - `npm run format` — formatowanie (Prettier, `.prettierrc`: pojedyncze cudzysłowy, 120 znaków); `npm run format:check` — sprawdzenie
@@ -68,6 +69,11 @@ Układ:
 - `src/main.ts` — pętla gry: input → sim (60 Hz) → render.
 
 Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `rotation.y` w Three.js).
+
+## Przeciwnicy
+
+Nowy przeciwnik albo zmiana siły obecnego: skill `adding-enemies` (`.claude/skills/adding-enemies/SKILL.md`).
+Kolejność od najsłabszego: `ENEMY_ORDER` w `src/sim/fighters.ts`; każdy następny jest tylko trochę silniejszy (ok. 1,2×).
 
 ## Skala i styl
 
