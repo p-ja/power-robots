@@ -15,10 +15,13 @@ Rysunek dziecka: `docs/tyranozaur.jpg`. Cechy, które ma mieć model:
 
 Zielony potwór na tej samej kartce to smok, który już jest w grze.
 
+## Decyzje użytkownika
+
+- **Wysokość 13 m** — odrobinę wyższy od robota (12 m). Pierwsza wersja miała ok. 8 m.
+
 ## Decyzje agenta (do potwierdzenia po graniu)
 
 - Nazwa „Tyranozaur”, napis „Tyranozaur pokonany”. W kodzie: `tyrannosaurus`.
-- Wysokość ok. 8 m: większy od smoka (ok. 6 m), niższy od robota (12 m).
 - **Gryzie.** To ten sam cios wręcz co łapa smoka, z innymi liczbami i animacją. W czasie zamachu staje dęba
   i szerzej otwiera paszczę, potem rzuca się w dół i zamyka ją w chwili trafienia.
 - Gryzie mocniej niż smok bije, ale rzadziej.
@@ -32,8 +35,8 @@ Zielony potwór na tej samej kartce to smok, który już jest w grze.
 | życie | 120 | 130 |
 | obrażenia | 15 | 20 |
 | zamach / przerwa (s) | 0,8 / 1 | 0,9 / 1,3 |
-| zasięg (m) | 7 | 8 |
-| promień / wysokość (m) | 2,5 / 5,5 | 3 / 8 |
+| zasięg (m) | 7 | 10 |
+| promień / wysokość (m) | 2,5 / 5,5 | 5 / 13 |
 | `threat` | 33,3 | 39,4 (`step` 1,18) |
 | gracz stoi i bije: stracone życie | 30 | 40 |
 | gracz się cofa: stracone życie | 15 | 20 |

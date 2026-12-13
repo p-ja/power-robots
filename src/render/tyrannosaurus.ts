@@ -15,7 +15,8 @@ const TOOTH = '#ffffff';
 const EYE = '#f2dc2e';
 const PUPIL = '#1b1b1b';
 
-const SCALE = 0.9;
+/** Makes the tyrannosaurus 13 m tall, a little taller than the robot (12 m). */
+const SCALE = 1.45;
 /** Height of the health bar above the ground (m). */
 const BAR_HEIGHT = 10.2 * SCALE;
 /** Share of the wind-up spent rearing up; the rest is the lunge, so the jaws shut as the bite lands. */

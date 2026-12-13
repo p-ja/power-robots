@@ -53,10 +53,10 @@ const DRAGON_BODY: BodySpec = {
 
 const TYRANNOSAURUS_BODY: BodySpec = {
   ...DRAGON_BODY,
-  radius: 3,
-  height: 8,
-  eyeHeight: 7.5,
-  strideLength: 7,
+  radius: 5,
+  height: 13,
+  eyeHeight: 12,
+  strideLength: 11,
 };
 
 export const FIGHTERS: Record<FighterKind, FighterSpec> = {
@@ -84,7 +84,7 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
     defeatedText: 'Tyranozaur pokonany',
     body: TYRANNOSAURUS_BODY,
     maxHealth: 130,
-    attack: { windup: 0.9, recover: 1.3, damage: 20, reach: 8, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    attack: { windup: 0.9, recover: 1.3, damage: 20, reach: 10, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
     regen: null,
     turnRate: 2,
   },
