@@ -34,6 +34,9 @@ Koncepcja smoka: rysunek dziecka (kopia w `docs/smok.jpg`) — ciemnozielono-gra
 - **Korekta po pierwszym graniu (2026-12-11): „smok jest za mocny”.** Smok osłabiony: 120 życia (było 150),
   łapa 20 (było 25), zamach 0,8 s (było 0,6), przerwa 1 s (było 0,8). Teraz robot, który tylko stoi i bije,
   wygrywa z ok. 40/100 życia; kto unika łapy, wygrywa bez trudu. Liczby niżej opisują pierwotne ustawienie.
+- **Druga korekta (2026-12-13): pierwszy przeciwnik nie ma być wyzwaniem.** Smok o połowę mniejszy
+  (ok. 6 m, promień 2,5 m, zasięg łapy 7 m), szybszy (chód 8 m/s, bieg 13 m/s, obrót 2 rad/s), łapa 15 (było 20).
+  Cios robota 15 (było 10). Ta korekta zastępuje liczby i zasady trudności podane niżej.
 - **Trudność:** smok to pierwszy przeciwnik — ma być **dość łatwy**, ale **trzeba unikać łapy**.
   Cios robota nie przerywa zamachu smoka; kto tylko stoi i bije, przegrywa (nieznacznie), kto odskakuje
   przed łapą i wraca — wygrywa wyraźnie. Rzut pojazdem daje przewagę.

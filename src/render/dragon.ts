@@ -14,6 +14,10 @@ const TOOTH = '#ffffff';
 const EYE = '#1b1b1b';
 const HORN = '#c9c2b0';
 
+/** The parts below are laid out for a dragon about 12 m tall; the whole model is shrunk by this. */
+const SCALE = 0.5;
+/** Height of the health bar above the ground (m). */
+const BAR_HEIGHT = 13 * SCALE;
 /** How long after a strike the paw takes to come back (s). */
 const SLAM_TIME = 0.3;
 /** After defeat: parts lie still, then fade over this many seconds, starting at `FADE_AT`. */
@@ -37,6 +41,7 @@ export interface DragonModel {
 export function createDragon(): DragonModel {
   const group = new THREE.Group();
   const model = new THREE.Group(); // turned with the yaw; parts are its direct children
+  model.scale.setScalar(SCALE);
   group.add(model);
   const parts: Part[] = [];
   const materials: THREE.MeshStandardMaterial[] = [];
@@ -153,12 +158,11 @@ export function createDragon(): DragonModel {
 
   const pos = new THREE.Vector3();
   let defeatedAt: number | null = null;
-  let anchorY = 13;
 
   return {
     group,
     barAnchor(out) {
-      return out.set(group.position.x, group.position.y + anchorY, group.position.z);
+      return out.set(group.position.x, group.position.y + BAR_HEIGHT, group.position.z);
     },
     update(prev, curr, alpha, time) {
       const p = prev.body;
@@ -226,7 +230,6 @@ export function createDragon(): DragonModel {
         m.opacity = 1;
         m.emissive.setRGB(flash, flash * 0.6, flash * 0.6);
       }
-      anchorY = 13;
     },
   };
 }

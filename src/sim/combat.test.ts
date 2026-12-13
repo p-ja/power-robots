@@ -106,12 +106,14 @@ describe('damage, regeneration, separation', () => {
 
   it('pushes overlapping fighters apart', () => {
     const [a, b] = separate(createFighter('robot', { x: 0, z: 0 }, 0), createFighter('dragon', { x: 0, z: -4 }, 0));
-    expect(Math.hypot(a.body.position.x - b.body.position.x, a.body.position.z - b.body.position.z)).toBeCloseTo(8);
+    expect(Math.hypot(a.body.position.x - b.body.position.x, a.body.position.z - b.body.position.z)).toBeCloseTo(
+      FIGHTERS.robot.body.radius + FIGHTERS.dragon.body.radius,
+    );
   });
 });
 
 describe('fighting in the world', () => {
-  it('a punch takes 10 from the dragon once per blow', () => {
+  it('a punch hurts the dragon once per blow', () => {
     let w = frozen(arena());
     w = run(w, HIT, 0.4);
     expect(w.fighters[1].health).toBe(FIGHTERS.dragon.maxHealth - ROBOT_ATTACK.damage);
@@ -134,17 +136,18 @@ describe('fighting in the world', () => {
   it('the dragon walks up, strikes with a visible wind-up and loses to nobody standing still', () => {
     let w = arena(80);
     w = run(w, IDLE, 12);
-    const gap = Math.hypot(w.fighters[1].body.position.x, w.fighters[1].body.position.z) - 8;
+    const gap = Math.hypot(w.fighters[1].body.position.x, w.fighters[1].body.position.z) - FIGHTERS.robot.body.radius;
     expect(gap).toBeLessThan(DRAGON_ATTACK.reach);
     expect(w.fighters[0].health).toBeLessThan(100);
   });
 
-  it('a robot that only stands and punches wins, but only just', () => {
+  it('a robot that only stands and punches wins easily: the first enemy is no challenge', () => {
     let x = arena();
     // Mash: press and release every step pair.
     for (let k = 0; k < 60 * 20 && x.match.phase === 'fighting'; k++) x = stepWorld(x, k % 2 ? IDLE : HIT, SIM_DT);
     expect(x.match.phase).toBe('won');
-    expect(x.fighters[0].health).toBeLessThanOrEqual(60);
+    expect(x.fighters[0].health).toBeGreaterThanOrEqual(60);
+    expect(x.fighters[0].health).toBeLessThan(100);
   });
 
   it('defeating the dragon wins; a defeated dragon does not move', () => {
@@ -192,7 +195,13 @@ describe('thrown vehicles and fighters', () => {
     let w = frozen(arena(kind === 'car' ? 25 : 8, [v]));
     w = run(stepWorld(w, GRAB, SIM_DT), IDLE, 1.1);
     expect(w.hand.phase).toBe('holding');
-    w = run(stepWorld(w, GRAB, SIM_DT), IDLE, 3);
+    // Look at the dragon: it is low, a throw with a level gaze flies over it.
+    const robot = w.fighters[0].body;
+    const dragon = w.fighters[1].body;
+    const drop = FIGHTERS.robot.body.eyeHeight - FIGHTERS.dragon.body.height / 2;
+    const pitchDelta = -Math.atan2(drop, robot.position.z - dragon.position.z);
+    w = stepWorld(w, { ...IDLE, pitchDelta }, SIM_DT);
+    w = run(stepWorld(w, GRAB, SIM_DT), IDLE, 1);
     return w;
   };
 

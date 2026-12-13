@@ -38,14 +38,14 @@ export interface FighterSpec {
 
 const DRAGON_BODY: BodySpec = {
   ...ROBOT,
-  radius: 5,
-  height: 11,
-  eyeHeight: 10,
-  walkSpeed: 6,
-  runSpeed: 10,
-  accel: 14,
-  decel: 18,
-  strideLength: 9,
+  radius: 2.5,
+  height: 5.5,
+  eyeHeight: 5,
+  walkSpeed: 8,
+  runSpeed: 13,
+  accel: 18,
+  decel: 22,
+  strideLength: 6,
   jumpSpeed: 0,
 };
 
@@ -54,7 +54,7 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
     name: 'Robot',
     body: ROBOT,
     maxHealth: 100,
-    attack: { windup: 0.15, recover: 0.35, damage: 10, reach: 9, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    attack: { windup: 0.15, recover: 0.35, damage: 15, reach: 9, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
     regen: { delay: 5, rate: 0.5 },
     turnRate: 3,
   },
@@ -62,9 +62,9 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
     name: 'Smok',
     body: DRAGON_BODY,
     maxHealth: 120,
-    attack: { windup: 0.8, recover: 1, damage: 20, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    attack: { windup: 0.8, recover: 1, damage: 15, reach: 7, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
     regen: null,
-    turnRate: 1.5,
+    turnRate: 2,
   },
 };
 
