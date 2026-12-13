@@ -22,10 +22,8 @@ Weź z rozmowy i rysunku; pytaj tylko o to, czego tam nie ma:
 
 Nowy rodzaj ataku (ogień, strzał, lot) to nowa mechanika w `src/sim/` — osobny projekt, nie tylko nowe liczby.
 
-**Gdy w grze jest tylko jeden przeciwnik**, nie ma jeszcze kolejności walk. Zapytaj użytkownika, kiedy pojawia
-się następny (np. po wygranej z poprzednim) i co się dzieje po ostatnim oraz po odświeżeniu strony.
-Dopisanie drugiego wpisu do `enemies` w `board1.ts` tego nie daje: wszyscy z listy walczą **naraz**,
-wygrana wymaga pokonania wszystkich, a pasek życia widać tylko jeden.
+Kolejność walk jest gotowa: po wygranej następny z `ENEMY_ORDER`, po przegranej ten sam, po ostatnim pierwszy.
+Wystarczy dopisać przeciwnika do listy.
 
 ## 2. Liczby
 
@@ -57,7 +55,7 @@ przeciwnika ze środka listy, dostrój też następnych.
 
 ## 3. Model
 
-Nowy plik `src/render/<rodzaj>.ts` z tym samym interfejsem co `DragonModel` (`group`, `update`, `barAnchor`).
+Nowy plik `src/render/<rodzaj>.ts` z tym samym interfejsem co `createDragon` (`EnemyModel`: `group`, `update`, `barAnchor`).
 
 - Przód modelu patrzy w `−z`, stopy na `y = 0`, środek obrysu w początku układu.
 - `radius` i `height` w `FIGHTERS` muszą pasować do tego, co widać. Przy zmianie wielkości zmień model
@@ -66,12 +64,8 @@ Nowy plik `src/render/<rodzaj>.ts` z tym samym interfejsem co `DragonModel` (`gr
   rozpad przez `debrisPose`, pełny powrót do pozy po resecie.
 - Przy drugim modelu wydziel z `dragon.ts` wspólne części (dodawanie brył, rozpad, błysk), zamiast je kopiować.
 
-Miejsca, w których smok jest wpisany na sztywno:
-
-- `src/main.ts`: `board1.enemies.map(() => createDragon())` — wybierz model według `kind`,
-- `src/main.ts`: napis `` `${name} pokonany` `` — końcówka zależy od nazwy; trzymaj cały napis w danych,
-- `src/render/hud.ts`: licznik `🐉` sumuje wszystkich,
-- `src/sim/combat.test.ts`: test oczekuje na planszy dokładnie `['robot', 'dragon']`.
+Podłączenie: dopisz model do `ENEMY_MODELS` (`src/render/enemies.ts`), a napis zwycięstwa do `defeatedText`
+w `FIGHTERS`. Licznik `🐉` w `src/render/hud.ts` sumuje wszystkich przeciwników — przy drugim zapytaj o ikonę.
 
 ## 4. Sprawdzenie
 
@@ -79,7 +73,10 @@ Miejsca, w których smok jest wpisany na sztywno:
 - W przeglądarce (`npm run dev`, `window.__game` — opis w `CLAUDE.md`) obejrzyj zrzuty: przód, bok, zamach, rozpad,
   widok z góry (`V`) oraz walkę z bliska przy patrzeniu poziomo — niski przeciwnik i jego pasek mają być w kadrze.
   Rozpad trwa 3 s, potem plansza się resetuje: zapisz klatkę przez `canvas.toDataURL()` w `requestAnimationFrame`.
-- Walka po kolei: wygrana, przegrana i „Jeszcze raz” z tym samym przeciwnikiem.
+- Jeśli użytkownik ma już uruchomiony `npm run dev`, gra właśnie na plikach z tego katalogu. Tymczasowe próby
+  (np. wymyślony przeciwnik) rób na kopii projektu, nie tutaj.
+- `__game.reset(1, '<rodzaj>')` od razu stawia wybranego przeciwnika. Sprawdź kolejność: wygrana → następny,
+  przegrana i „Jeszcze raz” → ten sam, po ostatnim → pierwszy, po odświeżeniu strony → ten, na którym skończono.
 
 ## 5. Zakończenie
 

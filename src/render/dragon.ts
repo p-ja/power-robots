@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Fighter } from '../sim/fighters';
 import { FIGHTERS } from '../sim/fighters';
+import type { EnemyModel } from './enemies';
 import { debrisPose, debrisSeed, type HalfSize, type PartPose } from './debris';
 
 // The dragon from the child's drawing (docs/smok.jpg): dark sea-green, on four legs, two jagged wings,
@@ -30,15 +31,7 @@ interface Part {
   half?: HalfSize;
 }
 
-export interface DragonModel {
-  group: THREE.Group;
-  /** Places the dragon between two simulation states; `time` is the interpolated simulation time. */
-  update(prev: Fighter, curr: Fighter, alpha: number, time: number): void;
-  /** Point above the head where the health bar hangs (world coordinates). */
-  barAnchor(out: THREE.Vector3): THREE.Vector3;
-}
-
-export function createDragon(): DragonModel {
+export function createDragon(): EnemyModel {
   const group = new THREE.Group();
   const model = new THREE.Group(); // turned with the yaw; parts are its direct children
   model.scale.setScalar(SCALE);

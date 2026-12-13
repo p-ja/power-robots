@@ -1,9 +1,9 @@
-import type { BoardData } from '../boards/types';
+import type { BoardData, EnemyKind } from '../boards/types';
 import { aiCommand } from './ai';
 import { createHand, type Hand, holdSpeedScale, stepCarry } from './carry';
 import type { Solid } from './collision';
 import { applyDamage, canHit, regenerate, separate, stepAttack } from './combat';
-import { createFighter, type Fighter, FIGHTERS } from './fighters';
+import { createFighter, ENEMY_ORDER, type Fighter, FIGHTERS } from './fighters';
 import { stepFlights } from './flight';
 import { buildLanes, type LaneGraph } from './lanes';
 import { type Command, type RobotState, stepRobot } from './robot';
@@ -19,7 +19,7 @@ export interface World {
   colliders: Solid[];
   /** Lanes vehicles drive on, derived from the board. */
   lanes: LaneGraph;
-  /** Index 0 is the player's robot; the rest are the board's enemies, in `board.enemies` order. */
+  /** Index 0 is the player's robot; the rest are enemies (one at a time so far). */
   fighters: Fighter[];
   /** The player's hand: what it is grabbing or holding. */
   hand: Hand;
@@ -27,24 +27,22 @@ export interface World {
   vehicles: VehicleState[];
   /** Seconds of simulated time. */
   time: number;
-  /** The seed the world was made from (where enemies appear). */
+  /** The seed the world was made from (where the enemy appears). */
   seed: number;
   /** `won`: every enemy defeated; `lost`: the player defeated. `since`: time of the change. */
   match: { phase: MatchPhase; since: number };
 }
 
-export function createWorld(board: BoardData, seed = 1): World {
+/** The start of a fight on `board` against one `enemy`. */
+export function createWorld(board: BoardData, seed = 1, enemy: EnemyKind = ENEMY_ORDER[0]): World {
   const lanes = buildLanes(board);
   const robot = createFighter('robot', board.robotStart.position, board.robotStart.yaw);
-  const enemies = board.enemies.map((e, k) => {
-    const spot = spawnPoint(board, (seed + k * 0x9e3779b9) >>> 0, FIGHTERS[e.kind].body.radius, e.minDistance);
-    return createFighter(e.kind, spot.position, spot.yaw);
-  });
+  const spot = spawnPoint(board, seed, FIGHTERS[enemy].body.radius, board.enemyDistance);
   return {
     board,
     colliders: board.buildings,
     lanes,
-    fighters: [robot, ...enemies],
+    fighters: [robot, createFighter(enemy, spot.position, spot.yaw)],
     hand: createHand(),
     vehicles: createVehicles(board, lanes),
     time: 0,

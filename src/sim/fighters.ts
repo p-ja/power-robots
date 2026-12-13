@@ -27,6 +27,8 @@ export interface AttackSpec {
 export interface FighterSpec {
   /** Shown to the player (Polish). */
   name: string;
+  /** Shown when this fighter falls; spelled out, as the ending depends on the name's gender. */
+  defeatedText: string;
   body: BodySpec;
   maxHealth: number;
   attack: AttackSpec;
@@ -52,6 +54,7 @@ const DRAGON_BODY: BodySpec = {
 export const FIGHTERS: Record<FighterKind, FighterSpec> = {
   robot: {
     name: 'Robot',
+    defeatedText: 'Robot pokonany',
     body: ROBOT,
     maxHealth: 100,
     attack: { windup: 0.15, recover: 0.35, damage: 15, reach: 9, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
@@ -60,6 +63,7 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
   },
   dragon: {
     name: 'Smok',
+    defeatedText: 'Smok pokonany',
     body: DRAGON_BODY,
     maxHealth: 120,
     attack: { windup: 0.8, recover: 1, damage: 15, reach: 7, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
@@ -70,6 +74,11 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
 
 /** Enemies from the weakest to the strongest; each is only a little stronger than the one before (balance.test.ts). */
 export const ENEMY_ORDER: readonly EnemyKind[] = ['dragon'];
+
+/** Who comes after `kind` is defeated: the next in the order, after the last the first again. */
+export function nextEnemy<K>(kind: K, order: readonly K[]): K {
+  return order[(order.indexOf(kind) + 1) % order.length];
+}
 
 export type AttackPhase = 'idle' | 'windup' | 'recover';
 

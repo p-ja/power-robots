@@ -1,10 +1,11 @@
 import { board1 } from './boards/board1';
+import type { EnemyKind } from './boards/types';
 import { Controls } from './input/controls';
 import { createArms, createRobotBody, punchPose } from './render/arms';
 import { buildBoard } from './render/board';
 import { CameraRig } from './render/cameras';
 import { buildDetails } from './render/details';
-import { createDragon } from './render/dragon';
+import { ENEMY_MODELS } from './render/enemies';
 import { buildFields } from './render/fields';
 import { Hud, type HudState } from './render/hud';
 import { createScene } from './render/scene';
@@ -15,7 +16,7 @@ import { createVehicleModels } from './render/vehicles';
 import { helicopterPose } from './sim/helicopter';
 import { applyDamage } from './sim/combat';
 import { floorUnder } from './sim/collision';
-import { createFighter, FIGHTERS, type FighterKind } from './sim/fighters';
+import { createFighter, ENEMY_ORDER, FIGHTERS, nextEnemy } from './sim/fighters';
 import { FixedStepLoop, SIM_DT } from './sim/loop';
 import { ROBOT } from './sim/robot';
 import { createWorld, stepWorld, withPlayerBody, type World } from './sim/world';
@@ -46,40 +47,42 @@ const helicopter = createHelicopter();
 scene.add(helicopter.group);
 const vehicles = createVehicleModels(board1);
 scene.add(vehicles.group);
-// One model per board enemy, same order as `world.fighters` after the player.
-const enemyModels = board1.enemies.map(() => createDragon());
-for (const m of enemyModels) scene.add(m.group);
+// One model per kind of enemy; only the one being fought is shown.
+const enemyModels = new Map(ENEMY_ORDER.map((kind) => [kind, ENEMY_MODELS[kind]()]));
+for (const m of enemyModels.values()) scene.add(m.group);
 const sceneFog = scene.fog;
 const heldMatrix = new THREE.Matrix4();
 const anchor = new THREE.Vector3();
 
-/** Defeated-enemy counts, kept in the browser between visits (if it lets us). */
-const COUNT_KEY = (kind: FighterKind) => `power-robots.defeated.${kind}`;
-function readCount(kind: FighterKind): number {
+// Progress, kept in the browser between visits (if it lets us): defeated-enemy counts and whom to fight now.
+const COUNT_KEY = (kind: EnemyKind) => `power-robots.defeated.${kind}`;
+const ENEMY_KEY = 'power-robots.enemy';
+function load(key: string): string | null {
   try {
-    return Number(localStorage.getItem(COUNT_KEY(kind))) || 0;
+    return localStorage.getItem(key);
   } catch {
-    return 0;
+    return null;
   }
 }
-function writeCount(kind: FighterKind, n: number): void {
+function save(key: string, value: string): void {
   try {
-    localStorage.setItem(COUNT_KEY(kind), String(n));
+    localStorage.setItem(key, value);
   } catch {
-    // Private mode or blocked storage: the count lives only until the page closes.
+    // Private mode or blocked storage: progress lives only until the page closes.
   }
 }
-const defeated: Record<string, number> = {};
-for (const e of board1.enemies) defeated[e.kind] = readCount(e.kind);
+const defeated = new Map(ENEMY_ORDER.map((kind) => [kind, Number(load(COUNT_KEY(kind))) || 0]));
+/** The enemy of the next board reset: the same after a defeat, the next in the order after a win. */
+let enemy: EnemyKind = ENEMY_ORDER.find((kind) => kind === load(ENEMY_KEY)) ?? ENEMY_ORDER[0];
 
 const newSeed = () => (Math.random() * 0x100000000) >>> 0;
-let world: World = createWorld(board1, newSeed());
+let world: World = createWorld(board1, newSeed(), enemy);
 let prev: World = world;
 const loop = new FixedStepLoop();
 let lastTime = performance.now();
 
 function reset(seed: number): void {
-  world = createWorld(board1, seed);
+  world = createWorld(board1, seed, enemy);
   prev = world;
   document.body.classList.remove('defeat');
   controls.lockAllowed = true;
@@ -114,10 +117,11 @@ renderer.setAnimationLoop((now: number) => {
     prev = world;
     world = stepWorld(world, controls.takeCommand(), dt);
     if (before === 'fighting' && world.match.phase === 'won') {
-      for (const f of world.fighters.slice(1)) {
-        defeated[f.kind] = (defeated[f.kind] ?? 0) + 1;
-        writeCount(f.kind, defeated[f.kind]);
-      }
+      const count = (defeated.get(enemy) ?? 0) + 1;
+      defeated.set(enemy, count);
+      save(COUNT_KEY(enemy), String(count));
+      enemy = nextEnemy(enemy, ENEMY_ORDER);
+      save(ENEMY_KEY, enemy);
     }
     if (before === 'fighting' && world.match.phase === 'lost') {
       controls.lockAllowed = false;
@@ -166,12 +170,16 @@ renderer.setAnimationLoop((now: number) => {
     player.defeatedAt === null ? null : t - player.defeatedAt,
   );
 
-  // Enemies and their bars.
+  // The enemy and its bar.
   let enemyBar: HudState['enemy'] = null;
-  enemyModels.forEach((m, k) => {
-    const f = world.fighters[k + 1];
-    m.update(prev.fighters[k + 1], f, alpha, t);
-    if (f.defeatedAt !== null || enemyBar) return;
+  enemyModels.forEach((m, kind) => {
+    const f = world.fighters[1];
+    if (f.kind !== kind) {
+      m.group.visible = false;
+      return;
+    }
+    m.update(prev.fighters[1], f, alpha, t);
+    if (f.defeatedAt !== null) return;
     m.barAnchor(anchor).project(rig.active);
     if (anchor.z > 1 || Math.abs(anchor.x) > 1.2 || Math.abs(anchor.y) > 1.2) return;
     enemyBar = {
@@ -186,9 +194,9 @@ renderer.setAnimationLoop((now: number) => {
   const winner = won ? world.fighters.find((f, i) => i > 0 && f.defeatedAt !== null) : undefined;
   hud.update({
     player: player.health / FIGHTERS.robot.maxHealth,
-    defeated: Object.values(defeated).reduce((a, b) => a + b, 0),
+    defeated: [...defeated.values()].reduce((a, b) => a + b, 0),
     enemy: enemyBar,
-    banner: winner ? `${FIGHTERS[winner.kind].name} pokonany` : null,
+    banner: winner ? FIGHTERS[winner.kind].defeatedText : null,
     red: lost ? Math.min(1, sinceLoss / 1) : 0,
     hurt: lost ? 0 : Math.max(0, 1 - (t - player.hitAt) / HURT_TIME),
     showRetry: lost && sinceLoss >= RETRY_AFTER,
@@ -230,7 +238,9 @@ if (import.meta.env.DEV) {
         fighters[index] = applyDamage(f, amount, f.body.position, 0, world.time);
         world = { ...world, fighters };
       },
-      reset(seed = world.seed) {
+      /** Resets the board; `kind` picks the enemy (default: whoever is next). */
+      reset(seed = world.seed, kind = enemy) {
+        enemy = kind;
         reset(seed);
       },
     },

@@ -65,7 +65,7 @@ Układ:
 - `src/render/` — `scene.ts`, `board.ts`, `details.ts` (detale i dekoracje, m.in. wejście szkoły), `fields.ts` (boiska), `cameras.ts` (FPP + widok z góry),
   `arms.ts` (ramiona w kadrze, bryła robota), `helicopter.ts`,
   `vehicles.ts` (modele pojazdów z części; trzymany i lecący pojazd), `carry.ts` (gesty ramion i miejsce pojazdu w ręce), `pose.ts` (interpolacja pozy pojazdu), `debris.ts` (lot części po zniszczeniu — czysta funkcja czasu; też rozpad smoka i robota),
-  `dragon.ts` (model smoka z `docs/smok.jpg`), `hud.ts` (paski życia, licznik, napis zwycięstwa, ekran przegranej).
+  `enemies.ts` (`EnemyModel`, `ENEMY_MODELS` — model dla każdego rodzaju przeciwnika), `dragon.ts` (model smoka z `docs/smok.jpg`), `hud.ts` (paski życia, licznik, napis zwycięstwa, ekran przegranej).
 - `src/main.ts` — pętla gry: input → sim (60 Hz) → render.
 
 Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `rotation.y` w Three.js).
@@ -74,6 +74,8 @@ Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `ro
 
 Nowy przeciwnik albo zmiana siły obecnego: skill `adding-enemies` (`.claude/skills/adding-enemies/SKILL.md`).
 Kolejność od najsłabszego: `ENEMY_ORDER` w `src/sim/fighters.ts`; każdy następny jest tylko trochę silniejszy (ok. 1,2×).
+Na planszy jest jeden przeciwnik naraz: po wygranej następny z `ENEMY_ORDER`, po przegranej ten sam, po ostatnim znowu
+pierwszy (`nextEnemy`). Aktualny przeciwnik jest zapamiętany w przeglądarce (`power-robots.enemy`).
 
 ## Skala i styl
 
@@ -93,7 +95,7 @@ Kolejność od najsłabszego: `ENEMY_ORDER` w `src/sim/fighters.ts`; każdy nast
   `__game.controls.keys.press('KeyW')` symuluje chodzenie (pointer lock nie jest potrzebny).
   `keys.press('Space')` to skok, `keys.press('KeyE')` chwyta / rzuca pojazd, `keys.press('KeyF')` to cios;
   `teleport` nad budynkiem stawia robota na dachu. Walka: `teleportEnemy(x, z, yaw)`, `damage(index, amount)`
-  (0 = gracz; ujemne leczy — `damage(0, -1e6)` daje robotowi „nieśmiertelność” do zrzutów), `reset(seed?)`.
+  (0 = gracz; ujemne leczy — `damage(0, -1e6)` daje robotowi „nieśmiertelność” do zrzutów), `reset(seed?, kind?)`.
 - Dotyk: emulacja iPada (`1180x820x1,mobile,touch,landscape`) i `PointerEvent` z `pointerType: 'touch'`
   na `#game` (lewa połowa = gałka, prawa = rozglądanie) lub na `#touch-jump` / `#touch-view`.
 - PWA i service worker działają tylko w buildzie (`npm run build && npx vite preview`), nie w `npm run dev`.

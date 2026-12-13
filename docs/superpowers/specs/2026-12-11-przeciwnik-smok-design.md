@@ -37,6 +37,9 @@ Koncepcja smoka: rysunek dziecka (kopia w `docs/smok.jpg`) — ciemnozielono-gra
 - **Druga korekta (2026-12-13): pierwszy przeciwnik nie ma być wyzwaniem.** Smok o połowę mniejszy
   (ok. 6 m, promień 2,5 m, zasięg łapy 7 m), szybszy (chód 8 m/s, bieg 13 m/s, obrót 2 rad/s), łapa 15 (było 20).
   Cios robota 15 (było 10). Ta korekta zastępuje liczby i zasady trudności podane niżej.
+- **Kolejność przeciwników (2026-12-13):** na planszy jest jeden przeciwnik naraz. Po wygranej pojawia się następny,
+  po przegranej ten sam, po ostatnim znowu pierwszy; gra pamięta to po odświeżeniu strony. Lista `ENEMY_ORDER`
+  jest w `src/sim/fighters.ts`; plansza podaje już tylko odległość (`enemyDistance`), a nie listę `enemies` opisaną niżej.
 - **Trudność:** smok to pierwszy przeciwnik — ma być **dość łatwy**, ale **trzeba unikać łapy**.
   Cios robota nie przerywa zamachu smoka; kto tylko stoi i bije, przegrywa (nieznacznie), kto odskakuje
   przed łapą i wraca — wygrywa wyraźnie. Rzut pojazdem daje przewagę.

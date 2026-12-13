@@ -3,7 +3,7 @@ import { board1 } from '../boards/board1';
 import type { BoardData, Vehicle } from '../boards/types';
 import { IDLE_COMMAND } from './ai';
 import { applyDamage, canHit, regenerate, separate, stepAttack } from './combat';
-import { createFighter, type Fighter, FIGHTERS } from './fighters';
+import { createFighter, ENEMY_ORDER, type Fighter, FIGHTERS, nextEnemy } from './fighters';
 import { SIM_DT } from './loop';
 import type { Command } from './robot';
 import { createWorld, stepWorld, type World } from './world';
@@ -238,10 +238,25 @@ describe('the computer', () => {
   });
 });
 
-describe('the world spawns the board enemy', () => {
-  it('one dragon, far from the start; the same seed gives the same spot', () => {
+describe('the order of enemies', () => {
+  it('goes to the next one, and from the last back to the first', () => {
+    const order = ['a', 'b', 'c'];
+    expect(nextEnemy('a', order)).toBe('b');
+    expect(nextEnemy('b', order)).toBe('c');
+    expect(nextEnemy('c', order)).toBe('a');
+    expect(nextEnemy('a', ['a'])).toBe('a');
+  });
+
+  it('the world puts up the enemy asked for, by default the first', () => {
+    expect(createWorld(board1).fighters[1].kind).toBe(ENEMY_ORDER[0]);
+    for (const kind of ENEMY_ORDER)
+      expect(createWorld(board1, 1, kind).fighters.map((f) => f.kind)).toEqual(['robot', kind]);
+  });
+});
+
+describe('the world spawns the enemy', () => {
+  it('one, far from the start; the same seed gives the same spot', () => {
     const a = createWorld(board1, 5);
-    expect(a.fighters.map((f) => f.kind)).toEqual(['robot', 'dragon']);
     expect(createWorld(board1, 5).fighters[1].body.position).toEqual(a.fighters[1].body.position);
     expect(createWorld(board1, 6).fighters[1].body.position).not.toEqual(a.fighters[1].body.position);
   });
