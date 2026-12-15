@@ -18,7 +18,7 @@ Rysunek dziecka: `docs/godzila.jpg`. Cechy, które ma mieć model:
 - Nazwa **Godzila** (przez jedno „l”), napis „Godzila pokonana”.
 - Wysokość ok. 15 m (tyranozaur 13 m, robot 12 m).
 - Bije pazurami, na zmianę prawą i lewą ręką.
-- Ok. 1,2 raza silniejsza od tyranozaura.
+- Ok. 1,2 raza silniejsza od tyranozaura; po pierwszej wersji (140 życia) ma mieć trochę więcej życia.
 - „4” z niebieską kroplą na rysunku to pomysł na **punkty za pokonanie potwora**, do wydania na ulepszanie
   robota. Na razie pomijamy; zapisane w `docs/IDEA.md`.
 
@@ -32,12 +32,12 @@ Rysunek dziecka: `docs/godzila.jpg`. Cechy, które ma mieć model:
 
 | | Tyranozaur | Godzila |
 |---|---|---|
-| życie | 130 | 140 |
+| życie | 130 | 160 |
 | obrażenia | 20 | 20 |
-| zamach / przerwa (s) | 0,9 / 1,3 | 0,9 / 1,1 |
+| zamach / przerwa (s) | 0,9 / 1,3 | 0,9 / 1,2 |
 | zasięg (m) | 10 | 11 |
 | promień / wysokość (m) | 5 / 13 | 5,5 / 15 |
-| `threat` | 39,4 | 46,7 (`step` 1,18) |
+| `threat` | 39,4 | 50,8 (`step` 1,29) |
 | gracz stoi i bije: stracone życie | 40 | 60 |
 | gracz się cofa: stracone życie | 20 | 20 |
 
