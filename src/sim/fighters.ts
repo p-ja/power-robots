@@ -60,6 +60,14 @@ const TYRANNOSAURUS_BODY: BodySpec = {
   strideLength: 11,
 };
 
+const GODZILA_BODY: BodySpec = {
+  ...DRAGON_BODY,
+  radius: 5.5,
+  height: 15,
+  eyeHeight: 13,
+  strideLength: 12,
+};
+
 export const FIGHTERS: Record<FighterKind, FighterSpec> = {
   robot: {
     name: 'Robot',
@@ -89,10 +97,20 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
     regen: null,
     turnRate: 2,
   },
+  // Claws with one hand after the other: as hard as the bite, but more often.
+  godzila: {
+    name: 'Godzila',
+    defeatedText: 'Godzila pokonana',
+    body: GODZILA_BODY,
+    maxHealth: 140,
+    attack: { windup: 0.9, recover: 1.1, damage: 20, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    regen: null,
+    turnRate: 2,
+  },
 };
 
 /** Enemies from the weakest to the strongest; each is only a little stronger than the one before (balance.test.ts). */
-export const ENEMY_ORDER: readonly EnemyKind[] = ['dragon', 'tyrannosaurus'];
+export const ENEMY_ORDER: readonly EnemyKind[] = ['dragon', 'tyrannosaurus', 'godzila'];
 
 /** Who comes after `kind` is defeated: the next in the order, after the last the first again. */
 export function nextEnemy<K>(kind: K, order: readonly K[]): K {

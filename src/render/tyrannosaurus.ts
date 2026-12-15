@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type AttackState, FIGHTERS } from '../sim/fighters';
 import type { EnemyModel } from './enemies';
-import { createEnemyKit, mergeBoxes, type Part } from './enemyKit';
+import { createEnemyKit, mergeBoxes, type Part, reshape, swing, taper } from './enemyKit';
 
 // The tyrannosaurus from the child's drawing (docs/tyranozaur.jpg): orange, upright on two long legs, the body
 // sloping from the head down to a tail that curls up at its tip, three brown marks on the back, tiny
@@ -55,28 +55,7 @@ const Y = new THREE.Vector3(0, 1, 0);
 
 export function createTyrannosaurus(): EnemyModel {
   const kit = createEnemyKit(SCALE, BAR_HEIGHT);
-  const { group, model, material, add, parts } = kit;
-
-  /** A block along z: `w0 × h0` at the front (−z), `w1 × h1` at the back. */
-  const taper = (w0: number, h0: number, w1: number, h1: number, length: number) =>
-    reshape(new THREE.BoxGeometry(1, 1, length), (v) => {
-      v.x *= v.z < 0 ? w0 : w1;
-      v.y *= v.z < 0 ? h0 : h1;
-    });
-  const detail = (
-    parent: THREE.Mesh,
-    geometry: THREE.BufferGeometry,
-    color: string,
-    x: number,
-    y: number,
-    z: number,
-  ) => {
-    const mesh = new THREE.Mesh(geometry, material(color));
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    parent.add(mesh);
-    return mesh;
-  };
+  const { group, model, add, detail, parts } = kit;
 
   // Body and tail: one tapering block between each two points of the spine.
   const segments = SPINE.slice(1).map(([z1, y1, w1, h1], i) => {
@@ -165,14 +144,6 @@ export function createTyrannosaurus(): EnemyModel {
     return i >= TAIL_FROM && i < segments.length;
   }
 
-  const q = new THREE.Quaternion();
-  /** Turns a part, from wherever it is now, around `axis` through `pivot` (model coordinates). */
-  const swing = ({ mesh }: Part, pivot: THREE.Vector3, axis: THREE.Vector3, angle: number) => {
-    q.setFromAxisAngle(axis, angle);
-    mesh.position.sub(pivot).applyQuaternion(q).add(pivot);
-    mesh.quaternion.premultiply(q);
-  };
-
   return {
     group,
     barAnchor: kit.barAnchor,
@@ -220,16 +191,4 @@ function bitePose(a: AttackState, time: number): { lean: number; gape: number } 
   }
   const back = Math.max(0, (time - a.struckAt) / RETURN_TIME);
   return back < 1 ? mix(SHUT, rest, back * back * (3 - 2 * back)) : rest;
-}
-
-/** Moves every vertex of a box and gives its faces flat normals again. */
-function reshape(g: THREE.BufferGeometry, move: (v: THREE.Vector3) => void): THREE.BufferGeometry {
-  const p = g.attributes.position;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    move(v.fromBufferAttribute(p, i));
-    p.setXYZ(i, v.x, v.y, v.z);
-  }
-  g.computeVertexNormals();
-  return g;
 }

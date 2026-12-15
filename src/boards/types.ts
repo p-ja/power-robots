@@ -98,7 +98,7 @@ export interface HelicopterRoute {
   phase: number;
 }
 
-export type EnemyKind = 'dragon' | 'tyrannosaurus';
+export type EnemyKind = 'dragon' | 'tyrannosaurus' | 'godzila';
 
 export interface Bounds {
   minX: number;

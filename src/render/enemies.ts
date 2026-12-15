@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { EnemyKind } from '../boards/types';
 import type { Fighter } from '../sim/fighters';
 import { createDragon } from './dragon';
+import { createGodzila } from './godzila';
 import { createTyrannosaurus } from './tyrannosaurus';
 
 /** What the game needs from an enemy's model. */
@@ -17,4 +18,5 @@ export interface EnemyModel {
 export const ENEMY_MODELS: Record<EnemyKind, () => EnemyModel> = {
   dragon: createDragon,
   tyrannosaurus: createTyrannosaurus,
+  godzila: createGodzila,
 };

@@ -66,6 +66,22 @@ export function createEnemyKit(scale: number, barHeight: number) {
   const cone = (r: number, h: number, color: string, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) =>
     add(new THREE.ConeGeometry(r, h, 4), color, x, y, z, rx, ry, rz);
 
+  /** A small piece fixed to a part (an eye, a claw), placed in the part's own coordinates. */
+  const detail = (
+    parent: THREE.Mesh,
+    geometry: THREE.BufferGeometry,
+    color: string,
+    x: number,
+    y: number,
+    z: number,
+  ) => {
+    const mesh = new THREE.Mesh(geometry, material(color));
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
   /** Puts every part back where it was built. */
   const restore = () => {
     for (const { mesh, rest } of parts) {
@@ -82,6 +98,7 @@ export function createEnemyKit(scale: number, barHeight: number) {
     add,
     box,
     cone,
+    detail,
     restore,
     barAnchor(out: THREE.Vector3): THREE.Vector3 {
       return out.set(group.position.x, group.position.y + barHeight, group.position.z);
@@ -152,4 +169,32 @@ export function mergeBoxes(geometries: THREE.BufferGeometry[]): THREE.BufferGeom
   out.setAttribute('position', new THREE.BufferAttribute(position, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
   return out;
+}
+
+/** Moves every vertex of a faceted geometry and gives its faces flat normals again. */
+export function reshape(g: THREE.BufferGeometry, move: (v: THREE.Vector3) => void): THREE.BufferGeometry {
+  const p = g.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    move(v.fromBufferAttribute(p, i));
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A block along z: `w0 × h0` at the front (−z), `w1 × h1` at the back. */
+export function taper(w0: number, h0: number, w1: number, h1: number, length: number): THREE.BufferGeometry {
+  return reshape(new THREE.BoxGeometry(1, 1, length), (v) => {
+    v.x *= v.z < 0 ? w0 : w1;
+    v.y *= v.z < 0 ? h0 : h1;
+  });
+}
+
+const turn = new THREE.Quaternion();
+/** Turns a part, from wherever it is now, around `axis` through `pivot` (model coordinates). */
+export function swing({ mesh }: Part, pivot: THREE.Vector3, axis: THREE.Vector3, angle: number): void {
+  turn.setFromAxisAngle(axis, angle);
+  mesh.position.sub(pivot).applyQuaternion(turn).add(pivot);
+  mesh.quaternion.premultiply(turn);
 }
