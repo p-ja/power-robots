@@ -6,7 +6,7 @@ Status: zaakceptowany 2026-12-15. Rozmiar: mała zmiana.
 
 Słychać ruch na ulicach: im bliżej auto, tym głośniej, z właściwej strony i ze zmianą tonu przy zbliżaniu
 i oddalaniu (efekt Dopplera). Auto zmuszone do stania trąbi. Poza zakresem: dźwięki robota, ciosów, wybuchów,
-przeciwników i helikoptera, suwak głośności.
+przeciwników, suwak głośności.
 
 ## Podejścia
 
@@ -22,6 +22,8 @@ przeciwników i helikoptera, suwak głośności.
   Pierwsze trąbnięcie ma losowe opóźnienie, żeby cały korek nie zatrąbił naraz. Krótkie ustąpienie na rondzie nie wywołuje klaksonu.
 - 4 rodzaje klaksonów dla aut, 2 niższe dla ciężarówek. Pojazd ma swój klakson; przydział zmienia się przy każdym uruchomieniu gry.
 - Słuchamy z głowy robota, także w widoku z góry (kamera jest tam 500 m nad planszą).
+- Helikopter (dodany 2026-12-15): stały dźwięk wirnika, też z odległością, stroną i Dopplerem. Leci do 36 m/s, więc Doppler
+  wzmacniamy mu słabiej (1,5×; auta 3,5×).
 - `M` i przycisk na ekranie dotykowym wyciszają wszystko: muzykę i auta. Ukryta karta też.
 - Po wygranej i przegranej muzyka cichnie, a auta słychać dalej.
 - Muzyka jest o połowę cichsza niż dotąd, żeby nie zagłuszała aut.
@@ -34,6 +36,7 @@ przeciwników i helikoptera, suwak głośności.
 - `src/audio/traffic.ts` — reguły bez Web Audio, z testami: kto brzmi, ton, Doppler, kiedy trąbić.
 - `src/audio/trafficSound.ts` — Web Audio: silnik i klakson każdego jeżdżącego pojazdu przez `PannerNode`
   (bez HRTF, żeby nie obciążać iPada).
+- `src/audio/helicopterSound.ts` — wirnik; `src/audio/spatial.ts` — wspólne części dźwięków z miejscem na planszy.
 - `Music` udostępnia swój `AudioContext`, więc jedno wyciszenie obejmuje wszystko.
 - `src/sim/` bez zmian. Losowość klaksonów to tylko dźwięk, więc nie trafia do stanu symulacji.
 

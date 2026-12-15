@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { VehicleKind } from '../boards/types';
 import type { Drive, VehicleState } from '../sim/vehicles';
+import { SoundFiles } from './spatial';
 import { type TrafficFrame, TrafficSound } from './trafficSound';
 
 const settle = () => new Promise((r) => setTimeout(r));
@@ -18,12 +19,6 @@ function setup(kinds: VehicleKind[] = ['car'], broken = '') {
     state: 'running',
     currentTime: 0,
     destination: {},
-    listener: Object.fromEntries(
-      ['positionX', 'positionY', 'positionZ', 'forwardX', 'forwardY', 'forwardZ', 'upX', 'upY', 'upZ'].map((k) => [
-        k,
-        param(0),
-      ]),
-    ),
     decodeAudioData: async (name: unknown) => ({ name }),
     createGain: () => {
       const gain = param();
@@ -54,10 +49,10 @@ function setup(kinds: VehicleKind[] = ['car'], broken = '') {
   const sound = new TrafficSound(
     kinds,
     () => 0,
-    async (url) => {
+    new SoundFiles(async (url) => {
       if (broken && url.includes(broken)) throw new Error('offline');
       return url as unknown as ArrayBuffer;
-    },
+    }),
   );
   const frame = (time: number, vehicles: VehicleState[]): TrafficFrame => ({
     time,

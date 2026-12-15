@@ -1,4 +1,4 @@
-// Generates the vehicle sounds with the ElevenLabs sound effects API and cuts them for the game.
+// Generates the vehicle and helicopter sounds with the ElevenLabs sound effects API and cuts them for the game.
 // Run by hand: `npm run sounds` (all), `npm run sounds -- horn-car-1` (one), add `--new` to generate again.
 // Needs ffmpeg and ELEVEN_LABS_API_KEY in .env; generating costs credits. Raw sounds stay in .music-cache/.
 import { execFileSync } from 'node:child_process';
@@ -9,6 +9,11 @@ const horn = 'One single short press, then silence. Close-up, dry, outdoors, no 
 const SOUNDS = {
   'engine-car': { loop: true, seconds: 8, text: `Loud small petrol car engine, purring four-cylinder motor right next to the microphone, full volume. ${engine}` },
   'engine-truck': { loop: true, seconds: 8, text: `Big diesel truck engine rumbling, deep and heavy, at low revs. ${engine}` },
+  helicopter: {
+    loop: true,
+    seconds: 8,
+    text: 'Loud helicopter hovering nearby, strong rhythmic rotor blade chop, whop whop whop. Steady constant speed and volume, continuous, dry. No music, no voices, no wind.',
+  },
   'horn-car-1': { seconds: 1.5, text: `Modern family car horn, two-tone, clear honk. ${horn}` },
   'horn-car-2': { seconds: 1.5, text: `Tiny city car horn, high-pitched cheerful beep. ${horn}` },
   'horn-car-3': { seconds: 1.5, text: `Old American car horn, low brassy honk. ${horn}` },

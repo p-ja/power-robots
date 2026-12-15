@@ -1,5 +1,7 @@
+import { HelicopterSound } from './audio/helicopterSound';
 import { Music } from './audio/music';
 import { pickTrack } from './audio/playlist';
+import { type Ear, placeEar } from './audio/spatial';
 import { TRACKS } from './audio/tracks';
 import { TrafficSound } from './audio/trafficSound';
 import { board1 } from './boards/board1';
@@ -105,6 +107,7 @@ for (const gesture of ['pointerdown', 'pointerup', 'keydown']) window.addEventLi
 document.addEventListener('visibilitychange', () => music.setHidden(document.hidden));
 
 const trafficSound = new TrafficSound(board1.vehicles.map((v) => v.kind));
+const helicopterSound = new HelicopterSound(board1.helicopterRoute);
 const earForward = new THREE.Vector3();
 const earUp = new THREE.Vector3();
 
@@ -194,16 +197,19 @@ renderer.setAnimationLoop((now: number) => {
   vehicles.update(prev.vehicles, world.vehicles, alpha, t, held);
   crates.update(world.crates.list, t);
   // Heard from the robot's head, also in the top view (that camera is 500 m up).
+  const ear: Ear = {
+    position: rig.fpp.position,
+    forward: earForward.set(0, 0, -1).applyQuaternion(rig.fpp.quaternion),
+    up: earUp.set(0, 1, 0).applyQuaternion(rig.fpp.quaternion),
+    velocity: broken ? { x: 0, z: 0 } : player.body.velocity,
+  };
+  placeEar(music.context, ear);
+  helicopterSound.update(music.context, t, ear);
   trafficSound.update(music.context, {
     time: world.time,
     vehicles: world.vehicles,
     poses: world.vehicles.map((v, i) => lerpPose(prev.vehicles[i].pose, v.pose, alpha)),
-    ear: {
-      position: rig.fpp.position,
-      forward: earForward.set(0, 0, -1).applyQuaternion(rig.fpp.quaternion),
-      up: earUp.set(0, 1, 0).applyQuaternion(rig.fpp.quaternion),
-      velocity: broken ? { x: 0, z: 0 } : player.body.velocity,
-    },
+    ear,
   });
   const r = player.body;
   const speed01 = Math.min(1, Math.hypot(r.velocity.x, r.velocity.z) / ROBOT.walkSpeed);

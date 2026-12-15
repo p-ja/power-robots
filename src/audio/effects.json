@@ -6,5 +6,9 @@
   "engine-truck": {
     "loopStart": 0.25,
     "loopEnd": 5.25
+  },
+  "helicopter": {
+    "loopStart": 0.25,
+    "loopEnd": 5.25
   }
 }

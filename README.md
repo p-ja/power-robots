@@ -25,7 +25,7 @@ Inne komendy:
 | `npm run build`                           | sprawdzenie typów i build produkcyjny do `dist/`     |
 | `npm run build && npx vite preview`       | wersja produkcyjna lokalnie (z PWA i trybem offline) |
 | `npm run music`                           | muzyka z ElevenLabs (klucz w `.env`, `ffmpeg`)       |
-| `npm run sounds`                          | dźwięki aut z ElevenLabs (klucz w `.env`, `ffmpeg`)  |
+| `npm run sounds`                          | dźwięki aut i helikoptera z ElevenLabs (jak wyżej)   |
 | `npm run format` / `npm run format:check` | formatowanie kodu (Prettier)                         |
 
 ### Granie na iPadzie w tej samej sieci

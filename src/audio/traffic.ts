@@ -52,8 +52,8 @@ export function closingSpeed(source: Point, sourceVelocity: Vec2, ear: Point, ea
 }
 
 /** Pitch factor for something closing in at `closing` m/s. */
-export function dopplerRate(closing: number): number {
-  const { soundSpeed, exaggerate, min, max } = DOPPLER;
+export function dopplerRate(closing: number, exaggerate: number = DOPPLER.exaggerate): number {
+  const { soundSpeed, min, max } = DOPPLER;
   const v = Math.min(closing * exaggerate, soundSpeed / 2); // well below the speed of sound, where the formula breaks
   return clamp(soundSpeed / (soundSpeed - v), min, max);
 }
