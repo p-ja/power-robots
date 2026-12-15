@@ -62,7 +62,7 @@ Układ:
   `stepRobot`), `world.ts`, `vehicles.ts` (pojazdy: nadepnięcie, wrak, respawn), `lanes.ts` (sieć pasów liczona z dróg i ronda),
   `traffic.ts` (jazda: prędkość z reguł, pierwszeństwo, zjazdy, brzeg planszy), `carry.ts` (ręka robota: chwyt, trzymanie, rzut — `World.hand`), `flight.ts` (lot rzuconego pojazdu po łuku i trafienia), `random.ts` (losowanie z ziarna w stanie), `helicopter.ts`,
   `fighters.ts` (walczący: robot i przeciwnicy — `FIGHTERS`, życie, stan ciosu; `World.fighters`, 0 = gracz),
-  `combat.ts` (ciosy wręcz, obrażenia, regeneracja, rozsuwanie), `ai.ts` (komendy przeciwnika sterowanego przez komputer),
+  `combat.ts` (ciosy wręcz, obrażenia, regeneracja, rozsuwanie), `ai.ts` (komendy przeciwnika sterowanego przez komputer; skacze tylko ten z `jumpSpeed` > 0 — potwór mocy),
   `spawn.ts` (losowe miejsce przeciwnika z ziarna `World.seed`),
   `powerups.ts` (skrzynki: miejsca, zbieranie, powrót — `World.crates`; bonusy i ich mnożniki `BOOSTS`, aktywny w `Fighter.boost`). Testy `*.test.ts` obok kodu.
 - `src/input/` — `keys.ts` (testowalne, bez DOM), `touch.ts` (gałka i rozglądanie palcem, bez DOM),

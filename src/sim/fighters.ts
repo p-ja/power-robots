@@ -74,6 +74,7 @@ const POWER_MONSTER_BODY: BodySpec = {
   height: 16,
   eyeHeight: 13,
   strideLength: 13,
+  jumpSpeed: ROBOT.jumpSpeed, // the only enemy that jumps: as high as the robot, so onto every roof
 };
 
 export const FIGHTERS: Record<FighterKind, FighterSpec> = {
@@ -115,7 +116,7 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
     regen: null,
     turnRate: 2,
   },
-  // Slams with both long arms at once: as hard as Godzila, a little more often, and takes more to defeat.
+  // Jumps (ai.ts). Slams with both long arms at once: as hard as Godzila, a little more often, and takes more to defeat.
   powerMonster: {
     name: 'Potwór mocy',
     defeatedText: 'Potwór mocy pokonany',

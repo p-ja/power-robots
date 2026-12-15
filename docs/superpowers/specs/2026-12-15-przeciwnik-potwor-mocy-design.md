@@ -15,6 +15,7 @@ Rysunek dziecka: `docs/potwor-mocy.jpg`. Cechy, które ma mieć model:
 ## Decyzje użytkownika
 
 - Nazwa **Potwór mocy**.
+- Jako jedyny przeciwnik **potrafi skakać**.
 
 ## Założenia (użytkownik o nich nie mówił, można zmienić)
 
@@ -22,6 +23,18 @@ Rysunek dziecka: `docs/potwor-mocy.jpg`. Cechy, które ma mieć model:
 - Bije obiema rękami naraz. W czasie zamachu podnosi ręce, a szczeliny świecą mocniej — to sygnał do uniku.
 - Ok. 1,2 raza silniejszy od Godzili, ostatni w kolejności.
 - „Moc” to na razie tylko wygląd. Strzał ze szczelin albo inny nowy atak to osobna mechanika w symulacji.
+
+## Skok
+
+Skacze tak wysoko jak robot (ok. 11 m), więc na każdy dach. Kiedy skacze, ustaliliśmy sami (`wantsJump` w `src/sim/ai.ts`):
+
+- budynek stoi na drodze — wskakuje na dach i idzie dalej górą,
+- gracz stoi na dachu — wskakuje za nim; przed pozostałymi przeciwnikami wysoki dach chroni, przed tym nie,
+- gracz jest daleko — doskakuje, najwyżej raz na 3 s; ląduje przed graczem, nie na nim.
+
+Nie zaczyna ciosu w powietrzu, a sam skok nie zadaje obrażeń, więc zawsze zostaje czas na unik. W poziomie leci
+nie szybciej, niż biegnie (13 m/s), więc robot nadal może uciec. Skacze każdy rodzaj, który ma `jumpSpeed` większe od 0.
+Kolumna `threat` nie widzi skoku.
 
 ## Liczby
 

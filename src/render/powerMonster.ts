@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { type AttackState, FIGHTERS } from '../sim/fighters';
+import type { RobotState } from '../sim/robot';
 import type { EnemyModel } from './enemies';
 import { createEnemyKit, limb, mergeBoxes, type Part, reshape, swing, taper } from './enemyKit';
 
@@ -23,6 +24,10 @@ const BAR_HEIGHT = 15.6 * SCALE;
 const RAISE_PART = 0.8;
 /** How long after the strike the body takes to come back (s). */
 const RETURN_TIME = 0.5;
+/** How long after a take-off the legs and arms take to spread (s). */
+const SPREAD_TIME = 0.25;
+/** How long after a landing the body takes to come back up (s). */
+const LANDING_TIME = 0.45;
 
 /** The body from the tip up: y, half of the width, half of the depth there. */
 const BODY: [number, number, number][] = [
@@ -118,7 +123,7 @@ export function createPowerMonster(): EnemyModel {
   });
 
   // Bent legs: pivot at the hip; the shin goes on above the knee as a spike.
-  const legs: { mesh: THREE.Mesh; offset: number }[] = ([-1, 1] as const).map((side) => {
+  const legs: { mesh: THREE.Mesh; offset: number; side: number }[] = ([-1, 1] as const).map((side) => {
     const thickness = side > 0 ? 1 : 0.8;
     const hip = onSide(HIP, side);
     const knee = onSide(KNEE, side).sub(hip);
@@ -135,11 +140,11 @@ export function createPowerMonster(): EnemyModel {
       hip.y,
       hip.z,
     );
-    return { mesh, offset: side > 0 ? 0 : 1 / 3 };
+    return { mesh, offset: side > 0 ? 0 : 1 / 3, side };
   });
   // The straight leg under the tip stands a little behind the other two, like the third leg of a stool.
   const straight = limb(new THREE.Vector3(), new THREE.Vector3(0, -WAIST.y + 0.2, 1.4), 0.65, 1);
-  legs.push({ mesh: add(straight, LIMB, 0, WAIST.y, 0), offset: 2 / 3 });
+  legs.push({ mesh: add(straight, LIMB, 0, WAIST.y, 0), offset: 2 / 3, side: 0 });
 
   return {
     group,
@@ -153,19 +158,26 @@ export function createPowerMonster(): EnemyModel {
       const moving = Math.min(1, Math.hypot(c.velocity.x, c.velocity.z) / FIGHTERS.powerMonster.body.walkSpeed);
       const phase = c.stridePhase * Math.PI * 2;
       // Three legs take turns, a third of a stride apart.
-      for (const { mesh, offset } of legs) mesh.rotation.x = 0.26 * moving * Math.sin(phase + offset * Math.PI * 2);
-      model.position.y = 0.2 * moving * Math.abs(Math.cos(phase * 1.5));
+      const { air, crouch } = jumpPose(c);
+      const walk = moving * (1 - air);
+      for (const { mesh, offset, side } of legs) {
+        mesh.rotation.x = 0.26 * walk * Math.sin(phase + offset * Math.PI * 2) - (side === 0 ? 0.5 : 0.25) * air;
+        mesh.rotation.z = 0.4 * side * air;
+      }
+      model.position.y = 0.2 * walk * Math.abs(Math.cos(phase * 1.5));
 
       const { arm, inward, lean, power } = slamPose(curr.attack, time);
       for (const { part, side, shoulder } of arms) {
         const idle = 0.05 * Math.sin(time * 1.8 + side) + 0.12 * moving * Math.sin(phase + (side > 0 ? Math.PI : 0));
-        swing(part, shoulder, X, idle + arm);
+        swing(part, shoulder, X, idle + arm + 0.5 * air);
+        swing(part, shoulder, Z, 0.7 * side * air);
         swing(part, shoulder, Y, inward * side);
       }
       const sway = 0.03 * Math.sin(time * 1.3) + 0.05 * moving * Math.sin(phase);
       for (const p of body) {
         swing(p, WAIST, X, lean);
         swing(p, WAIST, Y, sway);
+        p.mesh.position.y -= crouch; // the legs stay on the ground
       }
 
       kit.flash(curr, time);
@@ -177,6 +189,15 @@ export function createPowerMonster(): EnemyModel {
       }
     },
   };
+}
+
+/** The jump: `air` 0…1 = legs and arms spread, `crouch` = how far the body sinks after a landing. */
+function jumpPose({ grounded, vy, sinceLanding, landingSpeed }: RobotState): { air: number; crouch: number } {
+  const { jumpSpeed, gravity } = FIGHTERS.powerMonster.body;
+  if (!grounded) return { air: Math.min(1, Math.max(0, (jumpSpeed - vy) / gravity / SPREAD_TIME)), crouch: 0 };
+  const u = Math.min(1, sinceLanding / LANDING_TIME);
+  const strength = Math.min(1, landingSpeed / jumpSpeed);
+  return { air: strength * (1 - Math.min(1, u * 3)), crouch: 1.1 * strength * Math.sin(Math.PI * Math.sqrt(u)) };
 }
 
 interface SlamPose {
