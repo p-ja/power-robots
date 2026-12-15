@@ -2,7 +2,7 @@
 
 Gra przeglądarkowa 3D o walce wielkich robotów, zaprojektowana przez dziecko. Widok z pierwszej osoby,
 bajkowa grafika, plansza z rysunku (`docs/plansza.jpg`). Przeciwnicy: smok (`docs/smok.jpg`),
-tyranozaur (`docs/tyranozaur.jpg`) i Godzila (`docs/godzila.jpg`).
+tyranozaur (`docs/tyranozaur.jpg`), Godzila (`docs/godzila.jpg`) i potwór mocy (`docs/potwor-mocy.jpg`).
 
 Wersja publiczna: https://power-robots.jankowskipiotr.workers.dev
 

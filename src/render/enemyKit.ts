@@ -191,6 +191,32 @@ export function taper(w0: number, h0: number, w1: number, h1: number, length: nu
   });
 }
 
+/**
+ * A square bar from `a` to `b`, `size0` thick at `a` and `size1` at `b`. Bars of one limb given the same `face`
+ * (a direction across the limb) have their sides in line, so they meet without stray corners.
+ */
+export function limb(
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  size0: number,
+  size1 = size0,
+  face?: THREE.Vector3,
+): THREE.BufferGeometry {
+  const along = b.clone().sub(a);
+  const length = along.length();
+  // Longer than the gap, to close the wedge where two bars meet at an angle.
+  const g = taper(size0, size0, size1, size1, length + Math.min(size0, size1) * 0.6);
+  along.divideScalar(length);
+  if (face) {
+    const x = face.clone().cross(along).normalize();
+    g.applyMatrix4(new THREE.Matrix4().makeBasis(x, along.clone().cross(x), along));
+  } else {
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), along));
+  }
+  const middle = a.clone().add(b).divideScalar(2);
+  return g.translate(middle.x, middle.y, middle.z);
+}
+
 const turn = new THREE.Quaternion();
 /** Turns a part, from wherever it is now, around `axis` through `pivot` (model coordinates). */
 export function swing({ mesh }: Part, pivot: THREE.Vector3, axis: THREE.Vector3, angle: number): void {

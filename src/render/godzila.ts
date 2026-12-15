@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type AttackState, FIGHTERS } from '../sim/fighters';
 import type { EnemyModel } from './enemies';
-import { createEnemyKit, mergeBoxes, type Part, reshape, swing, taper } from './enemyKit';
+import { createEnemyKit, limb, mergeBoxes, type Part, reshape, swing, taper } from './enemyKit';
 
 // Godzila from the child's drawing (docs/godzila.jpg): dark blue-green, the body sloping from the head down to
 // a long thick tail, uneven red spikes from the head to the tip of the tail, pointed toothless jaws wide open,
@@ -212,16 +212,6 @@ function clawPose(a: AttackState, time: number): ClawPose {
   }
   const back = Math.max(0, (time - a.struckAt) / RETURN_TIME);
   return back < 1 ? mix(STRUCK, REST, back * back * (3 - 2 * back)) : REST;
-}
-
-/** A square bar of thickness `size` from `a` to `b`. */
-function limb(a: THREE.Vector3, b: THREE.Vector3, size: number): THREE.BufferGeometry {
-  const along = b.clone().sub(a);
-  const length = along.length();
-  const g = new THREE.BoxGeometry(size, size, length + size * 0.6);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), along.divideScalar(length)));
-  const middle = a.clone().add(b).divideScalar(2);
-  return g.translate(middle.x, middle.y, middle.z);
 }
 
 /** A spike traced from the drawing: wide where it grows out of the back, thin at the tip. */

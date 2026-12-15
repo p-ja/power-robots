@@ -10,8 +10,9 @@ widok z pierwszej osoby (FPP), bajkowa „zabawkowa” grafika (nie realizm).
 
 Aktualny etap: **faza 2** — walka; przeciwnicy sterowani przez komputer: smok
 (`docs/superpowers/specs/2026-12-11-przeciwnik-smok-design.md`), tyranozaur
-(`docs/superpowers/specs/2026-12-13-przeciwnik-tyranozaur-design.md`) i Godzila
-(`docs/superpowers/specs/2026-12-15-przeciwnik-godzila-design.md`; nazwa celowo przez jedno „l”).
+(`docs/superpowers/specs/2026-12-13-przeciwnik-tyranozaur-design.md`), Godzila
+(`docs/superpowers/specs/2026-12-15-przeciwnik-godzila-design.md`; nazwa celowo przez jedno „l”)
+i potwór mocy (`docs/superpowers/specs/2026-12-15-przeciwnik-potwor-mocy-design.md`).
 
 ## Stack
 
@@ -74,7 +75,7 @@ Układ:
 - `src/render/` — `scene.ts`, `board.ts`, `details.ts` (detale i dekoracje, m.in. wejście szkoły), `fields.ts` (boiska), `cameras.ts` (FPP + widok z góry),
   `arms.ts` (ramiona w kadrze, bryła robota), `helicopter.ts`,
   `vehicles.ts` (modele pojazdów z części; trzymany i lecący pojazd), `carry.ts` (gesty ramion i miejsce pojazdu w ręce), `pose.ts` (interpolacja pozy pojazdu), `debris.ts` (lot części po zniszczeniu — czysta funkcja czasu; też rozpad smoka i robota),
-  `enemies.ts` (`EnemyModel`, `ENEMY_MODELS` — model dla każdego rodzaju przeciwnika), `enemyKit.ts` (wspólne części modeli przeciwników: bryły, błysk, rozpad), `dragon.ts` (model smoka z `docs/smok.jpg`), `tyrannosaurus.ts` (model tyranozaura z `docs/tyranozaur.jpg`), `godzila.ts` (model Godzili z `docs/godzila.jpg`), `crates.ts` (model skrzynki z `docs/skrzynka.jpg`), `hud.ts` (paski życia, pasek bonusu, licznik, napis zwycięstwa, ekran przegranej).
+  `enemies.ts` (`EnemyModel`, `ENEMY_MODELS` — model dla każdego rodzaju przeciwnika), `enemyKit.ts` (wspólne części modeli przeciwników: bryły, błysk, rozpad), `dragon.ts` (model smoka z `docs/smok.jpg`), `tyrannosaurus.ts` (model tyranozaura z `docs/tyranozaur.jpg`), `godzila.ts` (model Godzili z `docs/godzila.jpg`), `powerMonster.ts` (model potwora mocy z `docs/potwor-mocy.jpg`), `crates.ts` (model skrzynki z `docs/skrzynka.jpg`), `hud.ts` (paski życia, pasek bonusu, licznik, napis zwycięstwa, ekran przegranej).
 - `src/main.ts` — pętla gry: input → sim (60 Hz) → render.
 
 Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `rotation.y` w Three.js).

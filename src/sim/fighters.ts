@@ -68,6 +68,14 @@ const GODZILA_BODY: BodySpec = {
   strideLength: 12,
 };
 
+const POWER_MONSTER_BODY: BodySpec = {
+  ...DRAGON_BODY,
+  radius: 6,
+  height: 16,
+  eyeHeight: 13,
+  strideLength: 13,
+};
+
 export const FIGHTERS: Record<FighterKind, FighterSpec> = {
   robot: {
     name: 'Robot',
@@ -107,10 +115,20 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
     regen: null,
     turnRate: 2,
   },
+  // Slams with both long arms at once: as hard as Godzila, a little more often, and takes more to defeat.
+  powerMonster: {
+    name: 'Potwór mocy',
+    defeatedText: 'Potwór mocy pokonany',
+    body: POWER_MONSTER_BODY,
+    maxHealth: 185,
+    attack: { windup: 0.9, recover: 1.15, damage: 20, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    regen: null,
+    turnRate: 2,
+  },
 };
 
 /** Enemies from the weakest to the strongest; each is only a little stronger than the one before (balance.test.ts). */
-export const ENEMY_ORDER: readonly EnemyKind[] = ['dragon', 'tyrannosaurus', 'godzila'];
+export const ENEMY_ORDER: readonly EnemyKind[] = ['dragon', 'tyrannosaurus', 'godzila', 'powerMonster'];
 
 /** Who comes after `kind` is defeated: the next in the order, after the last the first again. */
 export function nextEnemy<K>(kind: K, order: readonly K[]): K {
