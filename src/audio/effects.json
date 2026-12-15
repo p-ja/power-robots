@@ -1,0 +1,10 @@
+{
+  "engine-car": {
+    "loopStart": 0.25,
+    "loopEnd": 5.25
+  },
+  "engine-truck": {
+    "loopStart": 0.25,
+    "loopEnd": 5.25
+  }
+}

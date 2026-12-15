@@ -1,6 +1,7 @@
 import { Music } from './audio/music';
 import { pickTrack } from './audio/playlist';
 import { TRACKS } from './audio/tracks';
+import { TrafficSound } from './audio/trafficSound';
 import { board1 } from './boards/board1';
 import type { EnemyKind } from './boards/types';
 import { Controls } from './input/controls';
@@ -103,6 +104,10 @@ controls.onToggleMusic = () => {
 for (const gesture of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(gesture, () => music.unlock());
 document.addEventListener('visibilitychange', () => music.setHidden(document.hidden));
 
+const trafficSound = new TrafficSound(board1.vehicles.map((v) => v.kind));
+const earForward = new THREE.Vector3();
+const earUp = new THREE.Vector3();
+
 const newSeed = () => (Math.random() * 0x100000000) >>> 0;
 let world: World = createWorld(board1, newSeed(), enemy);
 let prev: World = world;
@@ -188,6 +193,18 @@ renderer.setAnimationLoop((now: number) => {
   }
   vehicles.update(prev.vehicles, world.vehicles, alpha, t, held);
   crates.update(world.crates.list, t);
+  // Heard from the robot's head, also in the top view (that camera is 500 m up).
+  trafficSound.update(music.context, {
+    time: world.time,
+    vehicles: world.vehicles,
+    poses: world.vehicles.map((v, i) => lerpPose(prev.vehicles[i].pose, v.pose, alpha)),
+    ear: {
+      position: rig.fpp.position,
+      forward: earForward.set(0, 0, -1).applyQuaternion(rig.fpp.quaternion),
+      up: earUp.set(0, 1, 0).applyQuaternion(rig.fpp.quaternion),
+      velocity: broken ? { x: 0, z: 0 } : player.body.velocity,
+    },
+  });
   const r = player.body;
   const speed01 = Math.min(1, Math.hypot(r.velocity.x, r.velocity.z) / ROBOT.walkSpeed);
   arms.update(r, speed01, armPose(hand, heldKind, t), punchPose(player.attack, t));

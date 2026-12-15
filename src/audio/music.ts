@@ -1,17 +1,21 @@
 import type { Track } from './tracks';
 
-/** Leaves room for sound effects over the music. */
-const VOLUME = 0.5;
+/** Background level: engines and horns must be heard over the music. */
+const VOLUME = 0.25;
 /** How long the music takes to fall silent after a fight (s). */
 const FADE_OUT = 1.5;
 
-async function loadFile(url: string): Promise<ArrayBuffer> {
+export async function loadFile(url: string): Promise<ArrayBuffer> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return res.arrayBuffer();
 }
 
-/** Background music: one looping track at a time. Only the current track is kept decoded (tens of MB each). */
+/**
+ * Background music: one looping track at a time. Owns the audio context, which the other sounds share, so muting
+ * and hiding the game silence everything. Only the current track is kept decoded
+ * (tens of MB each).
+ */
 export class Music {
   private ctx: AudioContext | null = null;
   private track: Track | null = null;
@@ -25,6 +29,11 @@ export class Music {
     private readonly createContext: () => AudioContext = () => new AudioContext(),
     private readonly load: (url: string) => Promise<ArrayBuffer> = loadFile,
   ) {}
+
+  /** Null before the first gesture; suspended while muted or hidden. */
+  get context(): AudioContext | null {
+    return this.ctx;
+  }
 
   get muted(): boolean {
     return this.isMuted;
@@ -59,14 +68,14 @@ export class Music {
     source.stop(now + FADE_OUT);
   }
 
-  /** Returns whether the music is muted now. */
+  /** Mutes or unmutes all sound; returns whether it is muted now. */
   toggleMuted(): boolean {
     this.isMuted = !this.isMuted;
     this.sync();
     return this.isMuted;
   }
 
-  /** Music pauses while the game is not on screen. */
+  /** All sound pauses while the game is not on screen. */
   setHidden(hidden: boolean): void {
     this.hidden = hidden;
     this.sync();
