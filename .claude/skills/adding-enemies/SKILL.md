@@ -5,7 +5,8 @@ description: Use when adding a new enemy, monster or opponent to the robot game 
 
 # Dodawanie przeciwników
 
-Każdy kolejny przeciwnik jest **trochę** silniejszy od poprzedniego: cel ok. 1,2×, test dopuszcza 1,1–1,3×.
+Każdy kolejny przeciwnik jest **trochę** silniejszy od poprzedniego: cel ok. 1,2×, test dopuszcza 1,1–1,3×
+(wyjątek: Godzila, celowo 1,7× — `STEP_MAX` w `src/sim/balance.test.ts`).
 Siłę się mierzy (`npm run balance`), nie zgaduje.
 
 Wzory do naśladowania: smok (cztery łapy) i tyranozaur (dwie nogi, gryzie) — `src/sim/fighters.ts`,

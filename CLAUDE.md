@@ -83,7 +83,7 @@ Konwencja kąta: `yaw = 0` patrzy w `−z`, dodatni `yaw` obraca w lewo (jak `ro
 ## Przeciwnicy
 
 Nowy przeciwnik albo zmiana siły obecnego: skill `adding-enemies` (`.claude/skills/adding-enemies/SKILL.md`).
-Kolejność od najsłabszego: `ENEMY_ORDER` w `src/sim/fighters.ts`; każdy następny jest tylko trochę silniejszy (ok. 1,2×).
+Kolejność od najsłabszego: `ENEMY_ORDER` w `src/sim/fighters.ts`; każdy następny jest tylko trochę silniejszy (ok. 1,2×; Godzila celowo 1,7×).
 Na planszy jest jeden przeciwnik naraz: po wygranej następny z `ENEMY_ORDER`, po przegranej ten sam, po ostatnim znowu
 pierwszy (`nextEnemy`). Aktualny przeciwnik jest zapamiętany w przeglądarce (`power-robots.enemy`).
 

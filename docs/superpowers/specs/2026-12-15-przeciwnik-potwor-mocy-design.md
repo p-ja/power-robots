@@ -40,17 +40,20 @@ Kolumna `threat` nie widzi skoku.
 
 | | Godzila | Potwór mocy |
 |---|---|---|
-| życie | 160 | 185 |
-| obrażenia | 20 | 20 |
+| życie | 170 | 195 |
+| obrażenia | 25 | 27 |
 | zamach / przerwa (s) | 0,9 / 1,2 | 0,9 / 1,15 |
 | zasięg (m) | 11 | 11 |
 | promień / wysokość (m) | 5,5 / 15 | 6 / 16 |
-| `threat` | 50,8 | 60,2 (`step` 1,18) |
-| gracz stoi i bije: stracone życie | 60 | 60 |
-| gracz się cofa: stracone życie | 20 | 20 |
+| `threat` | 67,5 | 85,6 (`step` 1,27) |
+| gracz stoi i bije: stracone życie | 75 | 81 |
+| gracz się cofa: stracone życie | 25 | 27 |
+
+Zmiana 2026-12-17: po graniu obaj byli za łatwi (potwór mocy miał 185 życia i 20 obrażeń). Przerwa została ta sama:
+przy 1,0 s gracz, który się cofa, tracił od 0 do 100 życia zależnie od odległości na starcie.
 
 Zasięg 12 m odpadł: gracz, który się cofa, tracił 40 życia. Przy krótszej przerwie (1,05 s) wynik uników
-skakał od 20 do 80 przy małych zmianach zasięgu, dlatego siłę zwiększa głównie życie.
+skakał od 20 do 80 przy małych zmianach zasięgu, dlatego siłę zwiększają życie i obrażenia, nie krótsza przerwa.
 
 ## Kod
 

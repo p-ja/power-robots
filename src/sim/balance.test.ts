@@ -11,6 +11,8 @@ import { createWorld, stepWorld, type World } from './world';
 
 /** Each enemy's threat divided by the previous one's: stronger, but only a little. */
 const STEP = { min: 1.1, max: 1.3 };
+/** Wider steps on purpose: from Godzila on, a player who does not step back should be close to losing. */
+const STEP_MAX: Partial<Record<EnemyKind, number>> = { godzila: 1.75 };
 /** Health a player who steps back from every blow may lose. */
 const DODGER_MAX_LOSS = 30;
 /** Distances (m) at which a car thrown at the enemy's middle must hit. */
@@ -97,7 +99,7 @@ describe('enemy balance', () => {
     for (let i = 1; i < ENEMY_ORDER.length; i++) {
       const step = threat(ENEMY_ORDER[i]) / threat(ENEMY_ORDER[i - 1]);
       expect(step, ENEMY_ORDER[i]).toBeGreaterThanOrEqual(STEP.min);
-      expect(step, ENEMY_ORDER[i]).toBeLessThanOrEqual(STEP.max);
+      expect(step, ENEMY_ORDER[i]).toBeLessThanOrEqual(STEP_MAX[ENEMY_ORDER[i]] ?? STEP.max);
     }
   });
 

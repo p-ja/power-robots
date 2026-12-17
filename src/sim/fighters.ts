@@ -106,23 +106,23 @@ export const FIGHTERS: Record<FighterKind, FighterSpec> = {
     regen: null,
     turnRate: 2,
   },
-  // Claws with one hand after the other: as hard as the bite, but more often.
+  // Claws with one hand after the other: harder than the bite, and more often. From here on trading blows hurts.
   godzila: {
     name: 'Godzila',
     defeatedText: 'Godzila pokonana',
     body: GODZILA_BODY,
-    maxHealth: 160,
-    attack: { windup: 0.9, recover: 1.2, damage: 20, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    maxHealth: 170,
+    attack: { windup: 0.9, recover: 1.2, damage: 25, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
     regen: null,
     turnRate: 2,
   },
-  // Jumps (ai.ts). Slams with both long arms at once: as hard as Godzila, a little more often, and takes more to defeat.
+  // Jumps (ai.ts). Slams with both long arms at once: a little harder than Godzila, a little more often, and takes more to defeat.
   powerMonster: {
     name: 'Potwór mocy',
     defeatedText: 'Potwór mocy pokonany',
     body: POWER_MONSTER_BODY,
-    maxHealth: 185,
-    attack: { windup: 0.9, recover: 1.15, damage: 20, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
+    maxHealth: 195,
+    attack: { windup: 0.9, recover: 1.15, damage: 27, reach: 11, cone: Math.PI / 4, maxDrop: 6, knockback: 6 },
     regen: null,
     turnRate: 2,
   },

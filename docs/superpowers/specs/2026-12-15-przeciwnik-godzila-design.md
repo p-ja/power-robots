@@ -32,14 +32,17 @@ Rysunek dziecka: `docs/godzila.jpg`. Cechy, które ma mieć model:
 
 | | Tyranozaur | Godzila |
 |---|---|---|
-| życie | 130 | 160 |
-| obrażenia | 20 | 20 |
+| życie | 130 | 170 |
+| obrażenia | 20 | 25 |
 | zamach / przerwa (s) | 0,9 / 1,3 | 0,9 / 1,2 |
 | zasięg (m) | 10 | 11 |
 | promień / wysokość (m) | 5 / 13 | 5,5 / 15 |
-| `threat` | 39,4 | 50,8 (`step` 1,29) |
-| gracz stoi i bije: stracone życie | 40 | 60 |
-| gracz się cofa: stracone życie | 20 | 20 |
+| `threat` | 39,4 | 67,5 (`step` 1,71) |
+| gracz stoi i bije: stracone życie | 40 | 75 |
+| gracz się cofa: stracone życie | 20 | 25 |
+
+Zmiana 2026-12-17: po graniu Godzila była za łatwa (miała 160 życia i 20 obrażeń). Skok siły względem tyranozaura
+jest celowo większy niż zwykłe 1,1–1,3×; test ma dla niej osobny próg `STEP_MAX`.
 
 Chodzi, biega i obraca się tak szybko jak smok i tyranozaur.
 
