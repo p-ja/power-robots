@@ -12,7 +12,7 @@ Robot i potwór chodzący po planszy zostawia ślady, które z czasem znikają -
 Przeciwnikiem może być inny człowiek (PvP) albo AI.
 
 Docelowo też ekran rozbudowy robota (kupowanie rozwinięć/ulepszeń - jeszcze nie zaprojektowane).
-Za pokonanie potwora dostaje się punkty, które wydaje się na ulepszenia. Na rysunku Godzili ("godzila.jpg") jest to "4" i niebieska kropla: 4 punkty.
+Za pokonanie potwora dostaje się punkty, które wydaje się na ulepszenia. Na rysunku Godzili ("godzila.jpg") jest to "4" i niebieska kropla: 4 punkty. Na rysunku Videra ("vider.jpg") jest "10": 10 punktów.
 
 Zgrubny plan
 
