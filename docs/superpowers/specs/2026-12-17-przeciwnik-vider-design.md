@@ -52,22 +52,25 @@ Promień trafia od razu. Kończy się na budynku, na ziemi albo po 60 m. Celuje 
 (promień 0,75 m) przechodzi przez bryłę robota, więc wysoki skok w dobrej chwili też jest unikiem.
 Nie niszczy budynków ani aut i auta go nie zasłaniają. Niskie budynki (3–5 m) zwykle nie chronią, bo robot jest wyższy.
 
-Między 11 a 15 m Vider tylko podchodzi. Dzięki temu gracz, który cofnął się przed mackami, nie dostaje od razu promieniem.
+Między 10 a 15 m Vider tylko podchodzi. Dzięki temu gracz, który cofnął się przed mackami, nie dostaje od razu promieniem.
 
-## Liczby na start
-
-Ostateczne wyjdą z `npm run balance`.
+## Liczby
 
 | | Potwór mocy | Vider |
 |---|---|---|
-| życie | 195 | 215 |
+| życie | 195 | 220 |
 | obrażenia macek | 27 | 28 |
-| zamach / przerwa (s) | 0,9 / 1,15 | 0,9 / 1,1 |
-| zasięg (m) | 11 | 11 |
+| zamach / przerwa (s) | 0,9 / 1,15 | 0,9 / 1,15 |
+| zasięg (m) | 11 | 10 |
 | promień / wysokość (m) | 6 / 16 | 6 / 17 |
-| `threat` | 85,6 | ok. 100 (`step` ok. 1,17) |
+| `threat` | 85,6 | 100,2 (`step` 1,17) |
+| gracz stoi i bije: stracone życie | 81 | 112 (przegrywa) |
+| gracz robi uniki: stracone życie | 0 | 28 |
 
-`threat` liczy tylko macki. Promień sprawdzają osobne testy, dlatego `step` ma być raczej poniżej 1,2.
+`threat` liczy tylko macki, promień sprawdzają testy w `src/sim/beam.test.ts`.
+
+Zmiana po pomiarze: zasięg 11 m odpadł. Gracz, który się cofał, tracił wtedy od 28 do 196 życia zależnie od odległości
+na starcie. Przy 10 m traci zwykle 28, najwyżej 56.
 
 ## Rozważone sposoby
 

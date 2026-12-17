@@ -10,6 +10,7 @@ export interface Command {
   jump: boolean; // held; a jump starts only on a fresh press
   grab: boolean; // held; a grab or a throw starts only on a fresh press
   attack: boolean; // held; a blow starts only on a fresh press
+  beam?: boolean; // like `attack`, for fighters that can shoot (`FighterSpec.beam`)
   yawDelta: number; // radians, + = turn left
   pitchDelta: number; // radians, + = look up
 }

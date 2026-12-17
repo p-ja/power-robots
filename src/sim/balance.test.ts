@@ -23,9 +23,10 @@ type Player = (w: World, step: number) => Command;
 /** Stands still and punches as fast as it can. */
 const masher: Player = (_, k) => ({ ...IDLE_COMMAND, attack: k % 2 === 0 });
 
-/** Punches too, but runs back while the enemy winds up, then returns. */
+/** Punches too, but runs back while the enemy winds up, then returns; steps aside while it charges a beam. */
 const dodger: Player = (w, k) => {
   const [me, enemy] = w.fighters;
+  if (enemy.attack.beam && enemy.attack.phase === 'windup') return { ...IDLE_COMMAND, strafe: 1 };
   if (enemy.attack.phase === 'windup') return { ...IDLE_COMMAND, forward: -1, run: true };
   const dist = Math.abs(enemy.body.position.z - me.body.position.z);
   const near = dist - FIGHTERS[enemy.kind].body.radius <= FIGHTERS.robot.attack.reach - 1;

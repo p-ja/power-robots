@@ -1,5 +1,6 @@
 import type { BoardData, EnemyKind } from '../boards/types';
 import { aiCommand } from './ai';
+import { aimBeam, shootBeam } from './beam';
 import { createHand, type Hand, holdSpeedScale, stepCarry } from './carry';
 import type { Solid } from './collision';
 import { applyDamage, canHit, regenerate, separate, stepAttack } from './combat';
@@ -84,14 +85,26 @@ export function stepWorld(world: World, cmd: Command, dt: number): World {
     const bodySpec = { ...spec.body, gravity: spec.body.gravity * boost.gravity };
     const body = stepRobot(f.body, c, dt, world.colliders, board.bounds, speedScale, bodySpec);
     const free = i !== 0 || world.hand.phase === 'idle';
-    const swing = stepAttack(f.attack, spec.attack, c.attack, time, free);
+    // One attack at a time: which one is decided when it starts.
+    const idle = f.attack.phase === 'idle';
+    const beam = (idle ? c.beam && !c.attack : f.attack.beam) ? spec.beam : undefined;
+    const swing = stepAttack(f.attack, beam ?? spec.attack, beam ? !!c.beam : c.attack, time, free);
     strikes[i] = swing.strike;
-    return { ...f, body, attack: swing.attack };
+    const attack = { ...swing.attack, beam: beam !== undefined && swing.attack.phase !== 'idle' };
+    if (beam) attack.struckAt = f.attack.struckAt; // a shot is no blow
+    if (idle) attack.aim = null;
+    return { ...f, body, attack };
   });
+  // Enemies aim at the player.
+  fighters = fighters.map((f, i) => (i === 0 ? f : aimBeam(f, fighters[0], time)));
 
-  // Blows land.
+  // Blows land, beams are shot.
   fighters.forEach((f, i) => {
     if (!strikes[i]) return;
+    if (f.attack.beam) {
+      fighters = shootBeam(fighters, i, world.colliders, time);
+      return;
+    }
     const spec = FIGHTERS[f.kind].attack;
     const damage = spec.damage * boostEffect(f).damage;
     fighters = fighters.map((t, j) =>

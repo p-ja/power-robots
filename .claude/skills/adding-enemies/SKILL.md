@@ -22,7 +22,9 @@ Weź z rozmowy i rysunku; pytaj tylko o to, czego tam nie ma:
 - wielkość względem robota (12 m; smok ma ok. 6 m),
 - czym bije i co go wyróżnia.
 
-Nowy rodzaj ataku (ogień, strzał, lot) to nowa mechanika w `src/sim/` — osobny projekt, nie tylko nowe liczby.
+Gotowe do użycia samymi liczbami: cios dookoła (`cone: Math.PI`) i promień z daleka (`beam` w `FIGHTERS`, wzór: Vider;
+`threat` go nie liczy, sprawdzają go testy w `src/sim/beam.test.ts`).
+Inny nowy rodzaj ataku (ogień, lecący pocisk, lot) to nowa mechanika w `src/sim/` — osobny projekt, nie tylko nowe liczby.
 
 Kolejność walk jest gotowa: po wygranej następny z `ENEMY_ORDER`, po przegranej ten sam, po ostatnim pierwszy.
 Wystarczy dopisać przeciwnika do listy.
@@ -48,6 +50,8 @@ Zasady, które łatwo złamać:
 - `windup` to czas na unik. Poniżej ok. 0,6 s sprawdź kolumnę `dodge` szczególnie uważnie.
 - `0.8 · reach + 3 ≤ 9 + radius`. Inaczej przeciwnik staje tam, gdzie pięść robota (zasięg 9 m) go nie dosięga.
 - `runSpeed` poniżej 14 (bieg robota), żeby dało się uciec.
+- Cios dookoła trudniej ominąć: przy zasięgu 11 m gracz robiący uniki tracił do 196 życia, przy 10 m zwykle 28.
+  Sprawdź uniki z kilku odległości startu, nie tylko z tej w tabeli.
 - `regen: null`, chyba że użytkownik chce inaczej.
 - Cios robota (`FIGHTERS.robot.attack`) i rzuty zmieniają siłę **wszystkich** przeciwników. Nowego stroisz jego liczbami.
 

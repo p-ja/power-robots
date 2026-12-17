@@ -5,6 +5,7 @@ import { createDragon } from './dragon';
 import { createGodzila } from './godzila';
 import { createPowerMonster } from './powerMonster';
 import { createTyrannosaurus } from './tyrannosaurus';
+import { createVider } from './vider';
 
 /** What the game needs from an enemy's model. */
 export interface EnemyModel {
@@ -21,4 +22,5 @@ export const ENEMY_MODELS: Record<EnemyKind, () => EnemyModel> = {
   tyrannosaurus: createTyrannosaurus,
   godzila: createGodzila,
   powerMonster: createPowerMonster,
+  vider: createVider,
 };

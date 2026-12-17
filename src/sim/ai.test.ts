@@ -77,8 +77,8 @@ describe('a jumping enemy', () => {
     expect(last(seen).fighters[0].health).toBeLessThan(1e6);
   });
 
-  it('the others never reach a player on a high roof', () => {
-    for (const kind of ENEMY_ORDER.filter((k) => !JUMPERS.includes(k))) {
+  it('the others never reach a player on a high roof (unless they shoot)', () => {
+    for (const kind of ENEMY_ORDER.filter((k) => !JUMPERS.includes(k) && !FIGHTERS[k].beam)) {
       const seen = watch(arena(kind, { x: 0, z: 0 }, 8, { x: 0, z: -42 }, [roof(0, 8)]), 15);
       expect(last(seen).fighters[0].health, kind).toBe(1e6);
     }

@@ -4,7 +4,7 @@ import { forwardFromYaw, type Vec2 } from './math';
 /** One step of a blow: a fresh press (when `canStart`) begins the wind-up; `strike` is true on the step the blow lands. */
 export function stepAttack(
   a: AttackState,
-  spec: AttackSpec,
+  spec: Pick<AttackSpec, 'windup' | 'recover'>,
   attack: boolean,
   time: number,
   canStart: boolean,
@@ -34,7 +34,7 @@ export function canHit(attacker: Fighter, target: Fighter): boolean {
   const dz = t.position.z - a.position.z;
   const dist = Math.hypot(dx, dz);
   if (dist - FIGHTERS[target.kind].body.radius > spec.reach) return false;
-  if (dist < 1e-6) return true;
+  if (dist < 1e-6 || spec.cone >= Math.PI) return true;
   const f = forwardFromYaw(a.yaw);
   return (dx * f.x + dz * f.z) / dist >= Math.cos(spec.cone);
 }

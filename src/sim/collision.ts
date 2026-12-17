@@ -12,7 +12,7 @@ export interface Solid extends Rect {
 export const STEP_EPS = 0.01;
 
 /** World → rect-local (inverse of the Three.js Y rotation). */
-function toLocal(pos: Vec2, rect: Rect): Vec2 {
+export function toLocal(pos: Vec2, rect: Rect): Vec2 {
   const c = Math.cos(rect.rotation ?? 0);
   const s = Math.sin(rect.rotation ?? 0);
   const dx = pos.x - rect.center.x;
